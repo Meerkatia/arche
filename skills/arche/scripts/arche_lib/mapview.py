@@ -107,6 +107,36 @@ _TEXT = {
     "r_files_1": ("1 file", "파일 1"), "r_seeds_1": ("1 file in this part", "이 부품의 파일 1개"), "r_hop_1": ("1 step", "1단계"),
     "r_prseeds_1": ("1 changed file", "바뀐 파일 1개"), "r_prbutton_1": ("What this change affects (1 file)", "이 변경이 영향 주는 곳 (바뀐 파일 1)"),
     "r_prbutton": ("What this change affects ({n} files)", "이 변경이 영향 주는 곳 (바뀐 파일 {n})"),
+    "tables": ("Data flow", "데이터 흐름"),
+    "tf_src": ("Sources", "원천"), "tf_srchint": ("where data comes in", "들어오는 데이터"),
+    "tf_mid": ("Transforms", "가공"), "tf_midhint": ("where it changes", "바뀌는 곳"),
+    "tf_out": ("Results", "결과"), "tf_outhint": ("tables nothing here reads", "더 읽는 곳이 없는 테이블"),
+    "tf_join": ("join", "조인"), "tf_aggregate": ("aggregate", "집계"), "tf_filter": ("filter", "필터"), "tf_window": ("window", "누적·순위"),
+    "tf_rename": ("rename", "이름 바꿈"), "tf_select": ("select", "열 고름"), "tf_seed": ("CSV seed", "CSV 시드"), "tf_outside": ("outside table", "바깥 테이블"),
+    "tf_unread": ("SQL not read", "SQL 못 읽음"),
+    "tf_k_model": ("table a file here writes", "여기 파일이 만드는 테이블"), "tf_k_seed": ("CSV file in the repository", "저장소 안 CSV 파일"),
+    "tf_k_outside": ("table no scanned file writes", "스캔한 파일이 만들지 않는 테이블"),
+    "tf_rows": ("{n} rows", "{n}행"), "tf_rows_1": ("1 row", "1행"), "tf_cols": ("{n} columns", "열 {n}"), "tf_cols_1": ("1 column", "열 1"),
+    "tf_tests": ("{n} tests", "검사 {n}"), "tf_tests_1": ("1 test", "검사 1"),
+    "tf_csv": ("counted from the file", "파일에서 셈"), "tf_outsidehint": ("comes from outside the repository", "저장소 밖에서 옴"),
+    "tf_srcgroup": ("{n} source tables", "원천 테이블 {n}개"), "tf_srcgroup_1": ("1 source table", "원천 테이블 1개"),
+    "tf_srcgrouphint": ("Too many for one row, so only their names. Select one to light its path.", "한 줄에 다 들어가지 않아 이름만 모았습니다. 누르면 그 경로가 켜집니다."),
+    "tf_lede": ("{s} → {r} · {n} tables, top to bottom the way the data flows", "{s} → {r} · 테이블 {n}개, 데이터가 흐르는 대로 위에서 아래로"),
+    "tf_srcs": ("{n} sources", "원천 {n}개"), "tf_srcs_1": ("1 source", "원천 1개"), "tf_outs": ("{n} results", "결과 {n}개"), "tf_outs_1": ("1 result", "결과 1개"),
+    "tf_focus": ("Result table", "결과 테이블"), "tf_all": ("All tables ({n})", "모든 테이블 ({n})"), "tf_upto": ("{x} and what it is made from ({n})", "{x} 까지 ({n})"),
+    "tf_hint": ("Tables the SQL files write, from where data comes in to the tables nothing else reads. Select a card to light where its data comes from and where it goes.",
+                "SQL 파일이 만드는 테이블을 원천에서 결과까지 늘어놓았습니다. 카드를 누르면 그 데이터가 어디서 와서 어디로 가는지 켜집니다."),
+    "tf_note": ("Read from the SQL without running it. Join, aggregate and filter come from the lines cited; row counts only for CSV files in the repository.",
+                "SQL을 실행하지 않고 읽은 결과입니다. 조인·집계·필터는 인용한 줄에서 읽었고, 행 수는 저장소 안 CSV 파일만 셉니다."),
+    "tf_results": ("Result tables", "결과 테이블"), "tf_does": ("What its SQL does", "이 SQL이 하는 일"),
+    "tf_reads": ("Reads", "읽는 테이블"), "tf_readby": ("Read by", "이걸 읽는 테이블"),
+    "tf_merged": ("Step folded into this card", "이 카드에 합친 앞 단계"),
+    "tf_mergedhint": ("{x} reads nothing else here and feeds only this table, so the two share a card.", "{x}는 다른 테이블을 읽지 않고 이 테이블에만 들어가서 한 카드로 합쳤습니다."),
+    "tf_outsidenote": ("No scanned file writes this table.", "스캔한 파일 중 이 테이블을 만드는 파일이 없습니다."),
+    "tf_p_partial": ("SQL partly read", "SQL 일부만 읽음"), "tf_p_parse_error": ("SQL not read", "SQL 못 읽음"),
+    "tf_only": ("Only this result and what it is made from", "이 결과까지만 보기"),
+    "tf_show": ("Show in the data flow", "데이터 흐름에서 보기"),
+    "tf_button": ("Data flow of {n} tables", "테이블 {n}개의 데이터 흐름"), "tf_button_1": ("Data flow of 1 table", "테이블 1개의 데이터 흐름"),
     "loosenote": ("Files no part in map.json claims. Add their folders to a part's paths to place them.",
                   "map.json의 어느 부품에도 들지 않은 파일입니다. 그 폴더를 부품의 paths에 넣으면 자리를 찾습니다."),
 }
@@ -121,9 +151,10 @@ EDITORS = {
 }
 
 
-def render_map(template, atlas, lang="en", report="report.html", editor=None, columns=None, seeds=()):
-    """map.html for an atlas; `columns` is this snapshot's columns.json, when the scan read SQL, and
-    `seeds` the columns a compared change touches, which the map opens on."""
+def render_map(template, atlas, lang="en", report="report.html", editor=None, columns=None, seeds=(), tables=None):
+    """map.html for an atlas; `columns` is this snapshot's columns.json, when the scan read SQL,
+    `seeds` the columns a compared change touches, which the map opens on, and `tables` the table
+    flow (tableflow.table_flow) for the data flow view."""
     pick = 1 if lang == "ko" else 0
     data = {**atlas, "report": report, "arche_version": __version__, "t": {key: pair[pick] for key, pair in _TEXT.items()}}
     block = column_block(columns, [item["path"] for item in atlas["files"]])
@@ -131,6 +162,8 @@ def render_map(template, atlas, lang="en", report="report.html", editor=None, co
         data["columns"] = block
         if seeds:
             data["column_seeds"] = sorted(seeds)
+    if tables is not None:
+        data["tables"] = tables
     if editor:
         data["editor"] = {"url": EDITORS[editor["name"]], "root": editor["root"].rstrip("/")}
     data["stats"] = {key: value for key, value in atlas["stats"].items() if key != "unassigned"}

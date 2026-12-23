@@ -27,6 +27,7 @@ from arche_lib.paths import is_within
 from arche_lib.report import render_chunks
 from arche_lib.runlog import RUN_FILE, record_step
 from arche_lib.sources import make_reader
+from arche_lib.tableflow import table_flow
 from arche_lib.tour import refresh_tour, validate_tour
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "assets" / "report-template.html"
@@ -195,8 +196,11 @@ def main(argv):
             atlas = attach_review(atlas, changes, findings)  # the audit runs here, after map.py
         atlas = attach_hotspots(atlas, hotspots)
         editor = {"name": args.editor, "root": str(root)} if args.editor else None
+        columns = read_columns(out, graph)
+        tables = table_flow(graph, columns, inventory, make_reader(inventory), [item["path"] for item in atlas["files"]])
         atlas_html = render_map(MAP_TEMPLATE.read_text(encoding="utf-8"), atlas, args.lang, editor=editor,
-                                columns=read_columns(out, graph), seeds=_column_seeds(changes))
+                                columns=columns, seeds=_column_seeds(changes), tables=tables)
+        del columns
         gap_states = atlas.get("gaps")
         del atlas  # drawn already; the report needs only the gap states, so it is not held while the report is built
         report = render_chunks(TEMPLATE.read_text(encoding="utf-8"), graph, commits, check, modules=modules, tour=tour, changes=changes, findings=findings, finding_delta=finding_delta, lang=args.lang, profile=profile, fons=fons, columns=lambda: read_columns(out, graph),

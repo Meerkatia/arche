@@ -70,6 +70,18 @@ arche run path/to/repo --out /tmp/arche-run --lang en
 </tr>
 </table>
 
+### Data flow (1.11.0)
+
+<img src="docs/examples/data-flow/en.png" width="760" alt="arche map, Data flow tab on dbt-labs/jaffle_shop_duckdb: three CSV seeds (100, 99 and 113 rows) at the top, three staging models below, and the customers and orders results at the bottom. customers is selected: its three inputs light up, and the side panel shows its join at models/customers.sql:42 and its aggregate at line 29.">
+
+When SQL or dbt files build tables, the map gets a **Data flow** tab. It lays the tables out
+from sources at the top to result tables at the bottom. Each card says what its SQL does
+(join, aggregate, filter, window, rename), with its column and dbt test counts. Select a card
+and the tables it reads from and feeds light up, with the `file:line` of each step in the side
+panel. arche does not run the SQL, so row counts appear only for CSV files in the repository
+(dbt seeds). With more than 40 tables, the tab opens on one result table and the tables it is
+made from. Try it on the [map gallery](https://meerkatia.github.io/arche/gallery/).
+
 ## With fons: answers in your company's definitions
 
 <img src="docs/examples/with-fons/same-question-en.png" width="760" alt="Same question asked three times: Claude with fons only answered 581, 2,592 and 4,260 active customers; with fons + arche it answered 1,834 each time">

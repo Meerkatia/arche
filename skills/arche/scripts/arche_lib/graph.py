@@ -57,9 +57,9 @@ def _embedded_sql(analyzed: List[dict], extracted: Dict[str, dict], read_path: R
     return [{"path": path, "lang": "sql"} for path in sorted(texts)], read
 
 
-def _from_python(reads: List[dict], external_tables: List[dict], extracted: Dict[str, dict]):
-    """READS edges and outside tables found in a Python file's SQL, given to that file and the
-    constant's line."""
+def _python_owner(extracted: Dict[str, dict]):
+    """A function that gives an edge or table read found in a Python file's SQL to that file and
+    the constant's line. Items from other files come back unchanged."""
     def place(file_id: Optional[str]):
         """(python file id, constant, constant's line) for a virtual file id, else None."""
         parts = python_sql.split_virtual(file_id[len("file:"):]) if file_id and file_id.startswith("file:") else None
@@ -81,6 +81,13 @@ def _from_python(reads: List[dict], external_tables: List[dict], extracted: Dict
         if target is not None:
             item["to"] = target[0]
         return item
+    return own
+
+
+def _from_python(reads: List[dict], external_tables: List[dict], extracted: Dict[str, dict]):
+    """READS edges and outside tables found in a Python file's SQL, given to that file and the
+    constant's line."""
+    own = _python_owner(extracted)
     seen, externals = set(), []
     for item in sorted(map(own, external_tables), key=lambda x: (x["from"], x["line"], x["table"])):
         if (item["from"], item["table"]) not in seen:
@@ -88,6 +95,17 @@ def _from_python(reads: List[dict], external_tables: List[dict], extracted: Dict
             externals.append(item)
     edges = [edge for edge in map(own, reads) if edge.get("to") != edge["from"]]
     return edges, sorted(externals, key=lambda x: (x["from"], x["line"], x["table"]))
+
+
+def _dbt_from_python(edges: List[dict], externals: List[dict], extracted: Dict[str, dict]):
+    """`{{ ref() }}` edges and package refs found in a Python file's SQL, given to that file and
+    the constant's line, so that no edge names a file the graph has no node for."""
+    own = _python_owner(extracted)
+    found = {}
+    for edge in map(own, edges):
+        if edge.get("to") != edge["from"]:
+            found.setdefault(_edge_key(edge) + (edge.get("table", ""), edge.get("via", "")), edge)
+    return list(found.values()), [own(item) for item in externals]
 
 
 def _contexts(analyzed: List[dict], extracted: Dict[str, dict], inventory: dict, read_path: ReadPath,
@@ -619,6 +637,7 @@ def build_graph_and_columns(inventory: dict, read_path: ReadPath, options: Optio
     reads, external_tables = _reads(analyzed + virtual, with_sources,
                                     [(m["file"], m["table"]) for m in models if m["table"]], ref_pairs)
     reads, external_tables = _from_python(reads, external_tables, extracted)
+    dbt_edges, dbt_externals = _dbt_from_python(dbt_edges, dbt_externals, extracted)
     config_edges, config_externals = _config_references(inventory, extracted)
     dbt_models, dbt_docs_unlinked = _dbt_docs(projects, extracted, models)
     digest = inventory_digest(inventory)

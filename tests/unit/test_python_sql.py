@@ -79,3 +79,36 @@ def test_python_sql_reaches_columns_graph_and_fons_context(make_repo, run_script
     assert "EXISTS (SELECT 1 FROM orders x WHERE x.customer_id = u.id) AS bought" in text
     assert "substr(created_at, 1, 10) AS c" in text
     assert "count(*) AS signed_up" in text  # a final column with no source column
+
+
+DBT_TEST_PY = '''
+TEST_POINTS_QUERY = """
+    select * from {{{{ ref("test_results") }}}}
+    where id = 1
+"""
+
+
+def run(dbt):
+    return dbt.run_query(TEST_POINTS_QUERY)
+'''
+
+
+def test_dbt_ref_in_python_sql_belongs_to_the_python_file(make_repo, run_script, tmp_path):
+    """A `{{ ref() }}` inside a Python constant (dbt integration tests do this) gave an edge
+    from `file.py#CONSTANT`, a node the graph does not have, and map.py stopped with a KeyError."""
+    repo = make_repo({
+        "dbt_project.yml": "name: demo\nmodel-paths: [models]\n",
+        "models/test_results.sql": "select 1 as id\n",
+        "integration_tests/tests/test_points.py": DBT_TEST_PY,
+    })
+    out = tmp_path / "out"
+    for script, args in (("scan.py", (repo, "--out", out)), ("imports.py", ("--out", out)),
+                         ("map.py", ("--out", out))):
+        done = run_script(script, *args)
+        assert done.returncode == 0, done.stderr
+    graph = json.loads((out / "graph.json").read_text(encoding="utf-8"))
+    nodes = {n["id"] for n in graph["nodes"]}
+    assert all(e["from"] in nodes and e["to"] in nodes | {None} for e in graph["edges"])
+    refs = [e for e in graph["edges"] if e.get("via") == "dbt:ref"]
+    assert [(e["from"], e["to"], e["sql_constant"], e["evidence"]["line"]) for e in refs] == [
+        ("file:integration_tests/tests/test_points.py", "file:models/test_results.sql", "TEST_POINTS_QUERY", 2)]

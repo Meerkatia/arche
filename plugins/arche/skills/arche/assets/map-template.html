@@ -217,6 +217,9 @@ aside .row { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .5rem; }
 .tchip[data-op="filter"], .ticon[data-op="filter"] { color: var(--c3); }
 .tchip[data-op="window"], .ticon[data-op="window"] { color: var(--c1); }
 .tchip[data-op="seed"], .ticon[data-op="seed"], .tchip[data-op="outside"], .ticon[data-op="outside"] { color: var(--c0); }
+.tchip[data-op="stream"], .ticon[data-op="stream"], .tchip[data-op="topic"], .ticon[data-op="topic"] { color: var(--c4); }
+.tcard[data-kind="topic"] { border-radius: 22px; padding-left: 1.1rem; }
+.tcard[data-kind="task"] .ticon { color: var(--accent); }
 .tchip[data-op="unread"] { color: var(--warn); }
 .ticon[data-op="out"] { color: var(--c1); }
 .tmeta { font-size: .7rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -506,11 +509,12 @@ function edgeText(edge, full) {
   if (edge.label && !full) return edge.label;
   const kinds = Object.keys(edge.kinds).filter(kind => full || kind !== 'cited')
     .sort((a, b) => edge.kinds[b] - edge.kinds[a] || (a < b ? -1 : 1));
-  const tables = [...edge.tables].sort();
+  const topics = edge.tables.size > 0 && [...edge.tables].every(name => name.startsWith('kafka:'));
+  const tables = [...edge.tables].sort().map(name => name.replace(/^(kafka|path):/, ''));
   const one = kind => {
     const n = edge.kinds[kind];
     if (kind === 'read') {
-      const count = tables.length || n, counted = fill(T.k_read, {x: count === 1 ? T.table_1 : fill(T.tables_n, {n: count})});
+      const count = tables.length || n, counted = fill(T.k_read, {x: count === 1 ? topics ? T.topic_1 : T.table_1 : fill(topics ? T.topics_n : T.tables_n, {n: count})});
       if (full && tables.length) return fill(T.k_read, {x: tables.join(', ')});
       const named = tables.length === 1 ? fill(T.k_read, {x: tables[0]}) : '';
       return named && labelWidth(named) <= LABEL_ROOM ? named : counted;
@@ -575,7 +579,7 @@ function editorLink(path, line) {
 }
 const partLabel = id => parts.has(id) ? parts.get(id).label : T.nopart;
 const partButton = id => parts.has(id) ? h('button', {type: 'button', class: 'link', text: partLabel(id), on: {click: () => go({view: 'map', at: parts.get(id).parent || '', sel: 'p:' + id})}}) : h('span', {text: T.nopart});
-const VIEWS = ['map'].concat(D.tables && !D.tables.too_large && D.tables.edges && D.tables.edges.length ? ['tables'] : [], ['flows'], D.screens.length ? ['screens'] : [], D.changes.length ? ['changes'] : [], D.findings.length ? ['findings'] : [], HOT.length ? ['hotspots'] : [], ['list']);
+const VIEWS = ['map'].concat(D.tables && !D.tables.too_large && D.tables.edges && (D.tables.edges.length || (D.tables.dags || []).length) ? ['tables'] : [], ['flows'], D.screens.length ? ['screens'] : [], D.changes.length ? ['changes'] : [], D.findings.length ? ['findings'] : [], HOT.length ? ['hotspots'] : [], ['list']);
 const camera = {at: null, vertical: null, k: 1, x: 0, y: 0};
 
 const state = {view: 'map', at: '', sel: null, flow: 0, step: 0, col: null, dir: 'down', reach: null, rdir: 'impact', tf: null, tsel: null, tscroll: false};
@@ -748,7 +752,7 @@ function go(change) {
     : state.view === 'map' && state.reach ? 'reach/' + encodeURIComponent(state.reach) + '/' + state.rdir + (state.at ? '/' + encodeURIComponent(state.at) : '')
     : state.view === 'map' ? 'map/' + encodeURIComponent(state.at) + (state.sel ? '/' + encodeURIComponent(state.sel) : '')
     : state.view === 'flows' ? 'flows/' + state.flow + '/' + state.step
-    : state.view === 'tables' ? 'tables/' + tfFocus() + (state.tsel !== null ? '/' + state.tsel : '') : state.view;
+    : state.view === 'tables' ? 'tables/' + (tfDag() >= 0 ? 'd' + tfDag() : tfFocus()) + (state.tsel !== null ? '/' + state.tsel : '') : state.view;
   history.replaceState(null, '', '#' + hash);
   render();
 }
@@ -1369,6 +1373,7 @@ function drawPanel(graph) {
       h('div', {class: 'row'}, [h('span', {class: 'badge', text: file.lang}), h('span', {class: 'badge', text: file.lines + ' ' + T.lines}), h('span', {class: 'badge', text: file.symbols + ' ' + T.symbols})]),
       h('a', {class: 'enter', href: D.report + '#file-' + file.index, text: T.open}), D.editor ? h('p', {}, [editorLink(file.path, 1)]) : null, reachButtons(node.id),
       tfOfFile.has(file.index) ? h('div', {class: 'reach'}, [h('button', {type: 'button', text: T.tf_show, on: {click: () => tfGoto(tfOfFile.get(file.index))}})]) : null);
+    out.push(...list(T.tf_dags, DAGS.flatMap((dag, d) => dag.file === file.index ? [tfDagLink(d, null)] : dag.tasks.flatMap((task, t) => task[3].includes(file.index) ? [tfDagLink(d, t)] : []))));
     if (hotOf.has(file.index)) out.push(hotBlock(hotOf.get(file.index), false));
     out.push(...list(T.routes, D.routes.filter(route => route.file === file.path).map(route => h('span', {}, [h('code', {text: route.method + ' ' + route.path}), document.createTextNode(route.description ? ' — ' + route.description : '')]))));
   } else if (part) {
@@ -1505,21 +1510,37 @@ function drawHotspots() {
 // reads (bottom). A card says what its file does to the data (join, aggregate, filter, window,
 // rename), each with the line it was read from. Nothing is run: only a CSV file in the repository
 // gets a row count. A big flow opens on one result table and the tables it is made from.
-const TF = D.tables && !D.tables.too_large && D.tables.edges && D.tables.edges.length ? D.tables : null;
-const tfUp = TF ? TF.nodes.map(() => []) : [], tfDown = TF ? TF.nodes.map(() => []) : [];
-if (TF) for (const edge of TF.edges) { tfDown[edge[0]].push(edge[1]); tfUp[edge[1]].push(edge[0]); }
-const TF_BIG = 40, TF_OPS = ['join', 'aggregate', 'filter', 'window', 'rename'];
+const TABLES = D.tables && !D.tables.too_large && D.tables.edges && (D.tables.edges.length || (D.tables.dags || []).length) ? D.tables : null;
+const DAGS = TABLES ? TABLES.dags || [] : [];
+// Where there are topics too, the words that would say only "table" say both.
+if (TABLES && TABLES.nodes.some(node => node.kind === 'topic')) for (const key in T) if (key.startsWith('tf_') && key.endsWith('_mixed')) T[key.slice(0, -6)] = T[key];
+const tfFlow = data => {
+  const up = data.nodes.map(() => []), down = data.nodes.map(() => []);
+  for (const edge of data.edges) { down[edge[0]].push(edge[1]); up[edge[1]].push(edge[0]); }
+  return {data, up, down};
+};
+// What the drawing below works on: the table flow, and one DAG's tasks while that DAG is drawn.
+let {data: TF, up: tfUp, down: tfDown} = tfFlow(TABLES || {nodes: [], edges: []});
+if (!TABLES) TF = null;
+const tableFlow = {data: TF, up: tfUp, down: tfDown};
+function tfUse(flow) { TF = flow.data; tfUp = flow.up; tfDown = flow.down; }
+const tfDag = () => { const found = /^d(\d+)(?!.)/.exec(String(state.tf)); return found && DAGS[+found[1]] ? +found[1] : TF && !tfLinked.length && DAGS.length ? 0 : -1; };
+const dagFlow = n => tfFlow({edges: DAGS[n].edges.map(([a, b]) => [a, b, 2, 0]), nodes: DAGS[n].tasks.map(([id, line, operator, files, tables]) =>
+  ({name: id.split('{}').join('…'), id: DAGS[n].id + '.' + id, kind: 'task', file: DAGS[n].file, line, cols: 0, tests: 0, rows: null, desc: '', parse: null, ops: [], operator, files, tables}))});
+// The tasks that make a table, as [dag, task].
+const tfTasksOf = i => DAGS.flatMap((dag, d) => dag.tasks.map((task, t) => task[4].includes(i) ? [d, t] : null).filter(Boolean));
+const TF_BIG = 40;
 const tfResults = TF ? TF.nodes.map((node, i) => i).filter(i => !tfDown[i].length && tfUp[i].length)
   .map(i => [i, tfWalk(i, tfUp).size]).sort((a, b) => b[1] - a[1] || TF.nodes[a[0]].name.localeCompare(TF.nodes[b[0]].name)).map(pair => pair[0]) : [];
 const tfLinked = TF ? TF.nodes.map((node, i) => i).filter(i => tfUp[i].length || tfDown[i].length) : [];
 const tfOfFile = new Map();
-if (TF) TF.nodes.forEach((node, i) => { if (node.kind === 'model' && node.file >= 0 && (tfUp[i].length || tfDown[i].length)) tfOfFile.set(node.file, i); });
+if (TF) TF.nodes.forEach((node, i) => { if ((node.kind === 'model' || node.kind === 'topic') && node.file >= 0 && (tfUp[i].length || tfDown[i].length)) tfOfFile.set(node.file, i); });
 function tfFocus() {
   if (state.tf === null || state.tf === undefined) return tfLinked.length > TF_BIG && tfResults.length ? tfResults[0] : -1;
   return state.tf >= 0 && state.tf < TF.nodes.length && !tfDown[state.tf].length && tfUp[state.tf].length ? state.tf : -1;
 }
 function tfShown(focus) {
-  return focus >= 0 ? tfWalk(focus, tfUp) : new Set(tfLinked);
+  return focus >= 0 ? tfWalk(focus, tfUp) : TF === tableFlow.data ? new Set(tfLinked) : new Set(TF.nodes.keys());
 }
 // arche:tables begin
 function tfWalk(start, next, inside) {
@@ -1579,6 +1600,9 @@ const TF_ICON = {
   window: [['path', {d: 'M2 13h12M4 13V9M7 13V6M10 13V8M13 13V3'}]],
   rename: [['path', {d: 'M3 4h10M3 8h7M3 12h9'}]],
   select: [['path', {d: 'M3 4h10M3 8h10M3 12h10'}]],
+  stream: [['path', {d: 'M2 5.5c2-2 4-2 6 0s4 2 6 0M2 10.5c2-2 4-2 6 0s4 2 6 0'}]],
+  topic: [['path', {d: 'M2 4h9M2 8h9M2 12h9M13.5 4v0M13.5 8v0M13.5 12v0'}]],
+  task: [['path', {d: 'M5 3l8 5-8 5z'}]],
   seed: [['path', {d: 'M4 2h6l3 3v9H4zM10 2v3h3'}]],
   outside: [['ellipse', {cx: 8, cy: 4, rx: 5, ry: 2}], ['path', {d: 'M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4'}]],
   out: [['ellipse', {cx: 8, cy: 4, rx: 5, ry: 2}], ['path', {d: 'M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2'}]],
@@ -1590,19 +1614,29 @@ function tfIcon(name) {
 }
 const tfChip = (op, text) => h('span', {class: 'tchip', 'data-op': op, text: text || T['tf_' + op]});
 function tfChips(node) {
+  if (node.kind === 'task') return [tfChip('task', node.operator.replace(/Operator(?!.)/, ''))].concat(node.tables.length ? [tfChip('makes', counted('tf_makes', node.tables.length))] : []);
+  const run = tfTasksOf(TF.nodes.indexOf(node)).length ? [tfChip('dag')] : [];
+  if (node.kind === 'topic') return [tfChip('topic')].concat(node.ops.filter(op => op[0] !== 'stream').map(op => tfChip(op[0])), run);
   if (node.kind !== 'model') return [tfChip(node.kind)];
-  if (node.parse === 'parse_error') return [tfChip('unread', T.tf_unread)];
+  if (node.parse === 'parse_error') return [tfChip('unread', T.tf_unread)].concat(run);
   const ops = node.ops.map(op => tfChip(op[0]));
-  return ops.length ? ops : [tfChip('select')];
+  return (ops.length ? ops : [node.file >= 0 && D.files[node.file].lang === 'python' ? tfChip('writes') : tfChip('select')]).concat(run);
 }
 function tfMeta(node, merged) {
   if (node.kind === 'seed') return [node.rows !== null && node.rows !== undefined ? counted('tf_rows', node.rows) : '', node.cols ? counted('tf_cols', node.cols) : '', T.tf_csv].filter(Boolean).join(' · ');
   if (node.kind === 'outside') return T.tf_outsidehint;
+  if (node.kind === 'task') return node.files.map(i => D.files[i].path.split('/').pop()).join(', ') || T.tf_noscript;
+  if (node.kind === 'topic' && node.file < 0) return T.tf_topicoutside;
   const file = node.file >= 0 ? D.files[node.file].path : '';
   return [node.cols ? counted('tf_cols', node.cols) : '', node.tests ? counted('tf_tests', node.tests) : '', merged ? '+ ' + TF.nodes[merged].name : file.slice(file.lastIndexOf('/') + 1) === node.name + '.sql' ? '' : file.slice(file.lastIndexOf('/') + 1)].filter(Boolean).join(' · ');
 }
 function drawTables() {
-  const focus = tfFocus(), shown = tfShown(focus), into = tfMerge(shown), merged = new Map([...into].map(([from, to]) => [to, from]));
+  const dag = tfDag();
+  if (dag >= 0) tfUse(dagFlow(dag));
+  try { drawFlow(dag); } finally { tfUse(tableFlow); }
+}
+function drawFlow(dag) {
+  const focus = dag >= 0 ? -1 : tfFocus(), shown = tfShown(focus), into = tfMerge(shown), merged = new Map([...into].map(([from, to]) => [to, from]));
   const {rows, stageOf, up, down, keep} = tfLayout(shown, into);
   const sel = state.tsel !== null && state.tsel !== undefined && keep.has(into.has(state.tsel) ? into.get(state.tsel) : state.tsel) ? (into.has(state.tsel) ? into.get(state.tsel) : state.tsel) : null;
   const wrap = h('div', {class: 'tflow'});
@@ -1642,7 +1676,7 @@ function drawTables() {
   for (const name of ['src', 'mid', 'out']) {
     const y = bandTop(name);
     if (y === null) continue;
-    const band = h('div', {class: 'tband'}, [h('span', {}, [h('b', {text: T['tf_' + name]}), h('i', {text: T['tf_' + name + 'hint']})])]);
+    const band = h('div', {class: 'tband'}, [h('span', {}, [h('b', {text: T[(dag >= 0 ? 'tf_d' : 'tf_') + name]}), dag >= 0 ? null : h('i', {text: T['tf_' + name + 'hint']})])]);
     band.style.top = (y - 14) + 'px';
     canvas.append(band);
   }
@@ -1698,11 +1732,13 @@ function drawTables() {
     canvas.append(card);
   }
   const counts = {s: counted('tf_srcs', [...keep].filter(i => stageOf.get(i) === 'src').length), r: counted('tf_outs', [...keep].filter(i => stageOf.get(i) === 'out').length), n: keep.size + into.size};
-  const bar = h('div', {class: 'tbar'}, [h('span', {class: 'muted', text: fill(T.tf_lede, counts)})]);
-  if (tfResults.length > 1) {
-    const choose = h('select', {'aria-label': T.tf_focus, on: {change: event => go({tf: +event.target.value, tsel: null})}},
-      [h('option', {value: -1, text: fill(T.tf_all, {n: tfLinked.length})})].concat(tfResults.map(i => h('option', {value: i, text: fill(T.tf_upto, {x: TF.nodes[i].name, n: tfWalk(i, tfUp).size})}))));
-    choose.value = String(focus);
+  const bar = h('div', {class: 'tbar'}, [h('span', {class: 'muted', text: dag >= 0 ? fill(T.tf_dlede, {n: DAGS[dag].tasks.length, s: DAGS[dag].schedule || T.tf_noschedule}) : fill(T.tf_lede, counts)})]);
+  if (tfResults.length > 1 || (DAGS.length && (dag < 0 || DAGS.length > 1 || tfLinked.length))) {
+    const nodes = tableFlow.data.nodes, tables = tfLinked.length ? [h('option', {value: -1, text: fill(T.tf_all, {n: tfLinked.length})})].concat(
+      tfResults.length > 1 ? tfResults.map(i => h('option', {value: i, text: fill(T.tf_upto, {x: nodes[i].name, n: tfWalk(i, tableFlow.up).size})})) : []) : [];
+    const choose = h('select', {'aria-label': T.tf_focus, on: {change: event => go({tf: event.target.value[0] === 'd' ? event.target.value : +event.target.value, tsel: null})}},
+      DAGS.length ? [tables.length ? h('optgroup', {label: T.tables}, tables) : null, h('optgroup', {label: T.tf_dags}, DAGS.map((item, i) => h('option', {value: 'd' + i, text: item.id.split('{}').join('…')})))].filter(Boolean) : tables);
+    choose.value = dag >= 0 ? 'd' + dag : String(focus);
     bar.prepend(choose);
   }
   wrap.append(bar, canvas);
@@ -1710,12 +1746,28 @@ function drawTables() {
     const card = canvas.querySelector('[aria-pressed="true"]');
     if (card && state.tscroll) { card.scrollIntoView({block: 'nearest', inline: 'nearest'}); state.tscroll = false; }
   }
-  drawTablePanel(sel, merged, into, focus, up, down);
+  if (dag >= 0) drawTaskPanel(sel, dag, up, down);
+  else drawTablePanel(sel, merged, into, focus, up, down);
+}
+const tfDagLink = (d, t) => h('button', {type: 'button', class: 'link mono', text: (DAGS[d].id + (t === null ? '' : ' · ' + DAGS[d].tasks[t][0])).split('{}').join('…'), on: {click: () => go({view: 'tables', tf: 'd' + d, tsel: t, tscroll: true})}});
+function drawTaskPanel(sel, d, up, down) {
+  const dag = DAGS[d], at = (file, line) => evidenceLink({path: D.files[file].path, start_line: line, end_line: line});
+  const made = tables => tables.filter(i => tfLinked.includes(i)).map(i => h('button', {type: 'button', class: 'link mono', text: tableFlow.data.nodes[i].name, on: {click: () => tfGoto(i)}}));
+  if (sel === null) {
+    panel.replaceChildren(h('h2', {text: dag.id.split('{}').join('…')}), h('div', {class: 'row'}, [h('span', {class: 'badge', text: counted('tf_tasks', dag.tasks.length)}), h('span', {class: 'badge', text: dag.schedule || T.tf_noschedule})]),
+      h('p', {}, [document.createTextNode(T.evidence + ' · '), at(dag.file, dag.line)]), h('p', {text: T.tf_daghint}), ...list(T.tf_dagmakes, made([...new Set(dag.tasks.flatMap(task => task[4]))])), h('p', {class: 'muted', text: T.tf_dagnote}));
+    return;
+  }
+  const node = TF.nodes[sel], name = i => h('button', {type: 'button', class: 'link mono', text: TF.nodes[i].name, on: {click: () => go({tsel: i, tscroll: true})}});
+  panel.replaceChildren(...[h('h2', {text: node.name}), h('div', {class: 'row'}, [h('span', {class: 'badge', text: node.operator}), h('span', {class: 'badge', text: dag.id.split('{}').join('…')})]),
+    h('p', {}, [document.createTextNode(T.evidence + ' · '), at(node.file, node.line)]),
+    ...list(T.tf_runs, node.files.map(i => h('button', {type: 'button', class: 'link mono', text: D.files[i].path, on: {click: () => go({view: 'map', at: D.files[i].part || '', sel: 'f:' + i, col: null, reach: null})}}))),
+    ...list(T.tf_dagmakes, made(node.tables)), ...list(T.tf_before, up(sel).map(name)), ...list(T.tf_after, down(sel).map(name)), h('p', {class: 'muted', text: T.tf_dagnote})].filter(Boolean));
 }
 function drawTablePanel(sel, merged, into, focus, up, down) {
   if (sel === null) {
     panel.replaceChildren(h('h2', {text: T.tables}), h('p', {text: T.tf_hint}), h('p', {class: 'muted', text: T.tf_note}),
-      ...list(T.tf_results, tfResults.slice(0, 40).map(i => h('button', {type: 'button', class: 'link mono', text: TF.nodes[i].name, on: {click: () => go({tf: i, tsel: i, tscroll: true})}}))));
+      ...list(T.tf_results, tfResults.slice(0, 40).map(i => h('button', {type: 'button', class: 'link mono', text: TF.nodes[i].name, on: {click: () => go({tf: i, tsel: i, tscroll: true})}}))), ...list(T.tf_dags, DAGS.map((dag, i) => tfDagLink(i, null))));
     return;
   }
   const node = TF.nodes[sel], name = i => h('button', {type: 'button', class: 'link mono', text: TF.nodes[i].name, on: {click: () => go({tsel: i, tscroll: true})}});
@@ -1727,15 +1779,15 @@ function drawTablePanel(sel, merged, into, focus, up, down) {
   if (node.parse === 'partial' || node.parse === 'parse_error') badges.push(h('span', {class: 'badge', 'data-tone': 'warn', text: T['tf_p_' + node.parse]}));
   const out = [h('h2', {text: node.name}), node.id !== node.name ? h('p', {class: 'mono muted', text: node.id.split('{}').join('…')}) : null, h('div', {class: 'row'}, badges),
     node.desc ? h('p', {text: node.desc}) : node.file >= 0 && D.files[node.file].description ? h('p', {text: D.files[node.file].description}) : null,
-    where ? h('p', {}, [document.createTextNode(T.evidence + ' · '), evidenceLink({path: where, start_line: node.line || 1, end_line: node.line || 1})]) : h('p', {class: 'muted', text: T.tf_outsidenote})];
+    where ? h('p', {}, [document.createTextNode(T.evidence + ' · '), evidenceLink({path: where, start_line: node.line || 1, end_line: node.line || 1})]) : h('p', {class: 'muted', text: node.kind === 'topic' ? T.tf_topicnote : T.tf_outsidenote})];
   const opsOf = i => TF.nodes[i].ops.map(op => h('div', {class: 'top'}, [h('div', {class: 'row'}, [tfChip(op[0]), evidenceLink({path: D.files[TF.nodes[i].file].path, start_line: op[1], end_line: op[1]})]), op[2] ? h('code', {text: op[2]}) : null]));
-  if (node.ops.length) out.push(h('h3', {text: T.tf_does}), ...opsOf(sel));
+  if (node.ops.length) out.push(h('h3', {text: D.files[node.file].lang === 'sql' ? T.tf_does : T.tf_doescode}), ...opsOf(sel));
   if (merged.has(sel)) {
     const step = merged.get(sel);
     out.push(h('h3', {text: T.tf_merged}), h('p', {class: 'muted'}, [document.createTextNode(fill(T.tf_mergedhint, {x: TF.nodes[step].name}) + ' ')]),
       TF.nodes[step].file >= 0 ? h('p', {}, [evidenceLink({path: D.files[TF.nodes[step].file].path, start_line: TF.nodes[step].line || 1, end_line: TF.nodes[step].line || 1})]) : null, ...opsOf(step));
   }
-  out.push(...list(T.tf_reads, up(sel).map(name)), ...list(T.tf_readby, down(sel).map(name)));
+  out.push(...list(T.tf_reads, up(sel).map(name)), ...list(T.tf_readby, down(sel).map(name)), ...list(T.tf_by, tfTasksOf(sel).map(([d, t]) => tfDagLink(d, t))));
   const buttons = [];
   if (node.file >= 0) buttons.push(h('button', {type: 'button', text: T.onmap, on: {click: () => go({view: 'map', at: D.files[node.file].part || '', sel: 'f:' + node.file, col: null, reach: null})}}));
   if (!tfDown[sel].length && focus !== sel && tfResults.length > 1) buttons.push(h('button', {type: 'button', text: T.tf_only, on: {click: () => go({tf: sel})}}));
@@ -1785,6 +1837,7 @@ q.addEventListener('input', () => {
   if (TF) {
     let found = 0;
     TF.nodes.forEach((node, i) => { if (found < 12 && (tfUp[i].length || tfDown[i].length) && node.id.toLowerCase().includes(text)) { found += 1; hits.push([node.name, T.tables + ' · ' + T['tf_k_' + node.kind], () => tfGoto(i)]); } });
+    DAGS.forEach((dag, d) => [[dag.id, null], ...dag.tasks.map((task, t) => [task[0], t])].forEach(([name, t]) => { if (found < 24 && name.toLowerCase().includes(text)) { found += 1; hits.push([name.split('{}').join('…'), t === null ? T.tf_dags : dag.id.split('{}').join('…'), () => go({view: 'tables', tf: 'd' + d, tsel: t, tscroll: true})]); } }));
   }
   for (const file of D.files) if ((file.path + ' ' + file.name + ' ' + file.description).toLowerCase().includes(text)) hits.push([file.path, file.description || T.file, () => go({view: 'map', at: file.part || '', sel: 'f:' + file.index})]);
   for (const route of D.routes) if ((route.method + ' ' + route.path + ' ' + route.description).toLowerCase().includes(text)) hits.push([route.method + ' ' + route.path, route.file, () => go({view: 'map', at: D.files[fileIndex.get(route.file)].part || '', sel: 'f:' + fileIndex.get(route.file)})]);
@@ -1815,7 +1868,7 @@ function fromHash() {
   if (bits[0] === 'flows') Object.assign(state, {view: 'flows', flow: whole(bits[1]), step: whole(bits[2])});
   else if (bits[0] === 'tables' && TF) {
     const index = text => { const n = Number(text); return text !== undefined && text !== '' && Number.isInteger(n) && n >= -1 && n < TF.nodes.length ? n : null; };
-    Object.assign(state, {view: 'tables', tf: index(bits[1]), tsel: index(bits[2]) === -1 ? null : index(bits[2]), tscroll: true});
+    Object.assign(state, {view: 'tables', tf: /^d\d+(?!.)/.test(bits[1] || '') ? bits[1] : index(bits[1]), tsel: index(bits[2]) === -1 ? null : index(bits[2]), tscroll: true});
   }
   else if (VIEWS.includes(bits[0]) && bits[0] !== 'map') state.view = bits[0];
   else if (bits[0] === 'map') Object.assign(state, {view: 'map', at: parts.has(bits[1]) ? bits[1] : '', sel: bits[2] || null, col: null, reach: null});

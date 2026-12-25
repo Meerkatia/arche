@@ -58,5 +58,14 @@
     {"from": "dags/shared/sql/report.sql", "table": "shared.calendar"},
     {"from": "dags/shared/sql/stage_a.sql", "table": "shared.calendar"},
     {"from": "dags/shared/sql/stage_b.sql", "table": "shared.calendar"}
+  ],
+  "dags": [
+    {"from": "dags/billing/daily_dag.py", "dag": "billing_daily",
+     "tasks": ["load: dags/billing/sql/load_orders.sql verified", "settle: dags/billing/sql/settle.hql verified",
+               "close: dags/ledger/sql/close.sql verified", "audit", "stage_orders", "stage_refunds"],
+     "edges": ["load > settle", "settle > close", "close > audit"]},
+    {"from": "dags/ledger/ledger_dag.py", "dag": "ledger",
+     "tasks": ["close: dags/ledger/sql/close.sql inferred", "report", "settle: dags/billing/sql/settle.hql inferred"],
+     "edges": ["close > report", "report > settle"]}
   ]
 }

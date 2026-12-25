@@ -1,0 +1,69 @@
+{
+  "analyzed": [
+    "dags/shop_daily.py",
+    "feeds/orders_feed.py",
+    "jobs/alert_big_orders.py",
+    "jobs/checks.py",
+    "jobs/ingest_orders.py",
+    "settings.py",
+    "sql/daily_sales.sql",
+    "sql/top_stores.sql",
+    "streams/payments.yaml"
+  ],
+  "skipped": [],
+  "imports": [
+    {"from": "dags/shop_daily.py", "to": "jobs/checks.py"},
+    {"from": "feeds/orders_feed.py", "to": "settings.py"},
+    {"from": "jobs/alert_big_orders.py", "to": "settings.py"},
+    {"from": "jobs/ingest_orders.py", "to": "settings.py"}
+  ],
+  "inferred": [],
+  "unresolved": [],
+  "externals": [
+    {"from": "dags/shop_daily.py", "package": "airflow"},
+    {"from": "dags/shop_daily.py", "package": "datetime"},
+    {"from": "feeds/orders_feed.py", "package": "confluent_kafka"},
+    {"from": "feeds/orders_feed.py", "package": "json"},
+    {"from": "jobs/alert_big_orders.py", "package": "pyspark"},
+    {"from": "jobs/ingest_orders.py", "package": "pyspark"},
+    {"from": "settings.py", "package": "os"}
+  ],
+  "symbols": [
+    "sym:dags/shop_daily.py#MODELS",
+    "sym:feeds/orders_feed.py#send",
+    "sym:jobs/alert_big_orders.py#publish",
+    "sym:jobs/alert_big_orders.py#spark",
+    "sym:jobs/checks.py#row_counts",
+    "sym:jobs/ingest_orders.py#main",
+    "sym:jobs/ingest_orders.py#parse",
+    "sym:settings.py#ALERTS_TOPIC",
+    "sym:settings.py#CATALOG",
+    "sym:settings.py#ORDERS_TOPIC"
+  ],
+  "reads": [
+    {"from": "jobs/alert_big_orders.py", "target": "jobs/ingest_orders.py", "table": "lake.shop.orders_raw", "status": "verified", "how": "name"},
+    {"from": "jobs/ingest_orders.py", "target": "feeds/orders_feed.py", "table": "kafka:shop.orders", "status": "verified", "how": "same_name"},
+    {"from": "sql/daily_sales.sql", "target": "jobs/ingest_orders.py", "table": "lake.shop.orders_raw", "status": "verified", "how": "name"},
+    {"from": "sql/daily_sales.sql", "target": "streams/payments.yaml", "table": "lake.shop.payments_raw", "status": "verified", "how": "name"},
+    {"from": "sql/top_stores.sql", "target": "sql/daily_sales.sql", "table": "lake.shop.daily_sales", "status": "verified", "how": "name"}
+  ],
+  "external_tables": [
+    {"from": "jobs/alert_big_orders.py", "table": "lake.ref.stores"}
+  ],
+  "data_steps": [
+    {"from": "feeds/orders_feed.py", "line": 11, "mode": "stream", "ops": [], "reads": [], "writes": ["kafka:shop.orders verified"]},
+    {"from": "jobs/ingest_orders.py", "line": 20, "mode": "stream", "ops": ["filter"],
+     "reads": ["kafka:shop.orders verified"], "writes": ["lake.shop.orders_raw verified"]},
+    {"from": "jobs/alert_big_orders.py", "line": 11, "mode": "stream", "ops": ["filter", "join"],
+     "reads": ["lake.ref.stores verified", "lake.shop.orders_raw verified"], "writes": ["kafka:shop.alerts inferred"]},
+    {"from": "streams/payments.yaml", "line": 10, "mode": "stream", "ops": [],
+     "reads": ["kafka:shop.payments verified"], "writes": ["lake.shop.payments_raw verified"]}
+  ],
+  "dags": [
+    {"from": "dags/shop_daily.py", "dag": "shop_daily",
+     "tasks": ["ingest: jobs/ingest_orders.py verified", "models.daily_sales: sql/daily_sales.sql verified",
+               "models.top_stores: sql/top_stores.sql verified", "check: jobs/checks.py verified", "export_0", "export_1"],
+     "edges": ["ingest > models.daily_sales", "models.daily_sales > models.top_stores", "models.top_stores > check",
+               "check > export_0", "check > export_1"]}
+  ]
+}

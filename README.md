@@ -82,6 +82,16 @@ panel. arche does not run the SQL, so row counts appear only for CSV files in th
 (dbt seeds). With more than 40 tables, the tab opens on one result table and the tables it is
 made from. Try it on the [map gallery](https://meerkatia.github.io/arche/gallery/).
 
+#### Streaming jobs and Airflow (1.12.0)
+
+<img src="docs/examples/data-flow/streaming-en.png" width="760" alt="arche map, Data flow tab on a small streaming repository: the Kafka topic shop.orders feeds the table orders_raw through a Spark job, which feeds daily_sales and the topic shop.alerts. orders_raw is selected, and the side panel cites jobs/ingest_orders.py:20 for the stream, line 19 for its filter, and the Airflow task shop_daily · ingest that runs it.">
+
+The same tab follows data through Python: a Kafka topic, the Spark job that reads it
+(`readStream`, `foreachBatch`, `writeStream`), the Iceberg or Delta table it writes, and the
+SQL that reads that table. Pick an Airflow DAG and its tasks are drawn in the order they run,
+each with the file it runs and the tables that file builds. Nothing is run. A name that the
+environment can replace is drawn as a dashed line, and one known only at run time is left out.
+
 ## With fons: answers in your company's definitions
 
 <img src="docs/examples/with-fons/same-question-en.png" width="760" alt="Same question asked three times: Claude with fons only answered 581, 2,592 and 4,260 active customers; with fons + arche it answered 1,834 each time">
@@ -288,6 +298,8 @@ HTML 예제는 [웹에서 바로](https://meerkatia.github.io/arche/) 열어 볼
 같은 폴더에 **지도**(`map.html`)도 함께 만들어집니다. 시스템을 부품 카드와 연결선으로 보여 주고, 카드를 열면 하위 부품과 파일까지 들어갑니다. 에이전트가 `map.json`에 부품 이름과 설명, 흐름을 적으면 그 내용이 지도에 실리고, 적지 않으면 폴더 기준으로 자동으로 그립니다. 실선은 스캔이 해석한 import, 점선은 추론, 파란 선은 작성자가 근거 줄과 함께 적은 연결입니다.
 
 SQL이나 dbt 파일이 테이블을 만들면 지도에 **데이터 흐름** 탭(1.11.0)이 생깁니다. 원천에서 결과 테이블까지 위에서 아래로 카드를 늘어놓고, 카드마다 그 SQL이 하는 일(조인·집계·필터·누적·이름 바꿈)과 열·dbt 검사 수를 붙입니다. 카드를 누르면 그 데이터가 어디서 와서 어디로 가는지 켜지고, 옆 패널에 근거 줄이 나옵니다. 코드를 실행하지 않으므로 행 수는 저장소 안 CSV(dbt 시드)에만 붙습니다. 테이블이 40개를 넘으면 결과 테이블 하나와 그걸 만드는 테이블로 열립니다.
+
+같은 탭이 스트리밍 파이프라인도 따라갑니다(1.12.0). Kafka 토픽, 그 토픽을 읽는 Spark 잡(`readStream`·`foreachBatch`·`writeStream`), 잡이 쓰는 Iceberg·Delta 테이블, 그 테이블을 읽는 SQL이 한 화면에 이어집니다. Airflow DAG를 고르면 태스크를 실행 순서대로 그리고, 태스크마다 실행하는 파일과 만드는 테이블을 보여 줍니다. 환경 변수로 바뀔 수 있는 이름은 점선으로 그리고, 실행해야 알 수 있는 이름은 그리지 않습니다.
 
 에이전트 없이 직접 실행하려면 한 줄이면 됩니다. 출력의 `map`과 `report` 경로를 브라우저로 여세요.
 

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>arche on the web: map a public GitHub repository, no install</title>
-<meta name="description" content="Paste a public GitHub repository and arche maps it inside your browser: parts, imports, data flow from SQL, hotspots. Nothing to install, no server.">
+<meta name="description" content="Paste a public GitHub repository and arche maps its imports, SQL data flow and hotspots in your browser, with no install.">
 <meta name="theme-color" content="#fff9ef">
 <meta property="og:title" content="arche on the web">
-<meta property="og:description" content="Map a public GitHub repository inside your browser. Nothing to install, no server.">
+<meta property="og:description" content="Map a public GitHub repository in your browser, with no install.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://meerkatia.github.io/arche/web/">
 <meta property="og:image" content="https://meerkatia.github.io/arche/gallery/dbt_stripe/card.png">
@@ -32,7 +32,7 @@
     <a class="desk-home" href="./" id="home"><img src="/assets/meerkatia/arche.webp" alt="" width="40" height="40"></a>
     <div class="sheet">
       <h1 id="title" data-t="title">Paste a repository, get a map of its code</h1>
-      <p class="lede" data-t="lede">Nothing to install and no account. Your browser downloads the files from GitHub and reads them right here.</p>
+      <p class="lede" data-t="lede">Your browser downloads the files from GitHub and draws the map on this page. You do not install anything or sign in.</p>
       <form id="form">
         <label><span>github.com/</span><input id="repo" name="repo" placeholder="owner/repo" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Repository"></label>
         <button id="go" type="submit" data-t="go">Draw the map</button>
@@ -50,38 +50,38 @@
   </section>
   <div id="frame"></div>
   <section class="tries">
-    <h2 data-t="tries">Tap one to draw it now</h2>
+    <h2 data-t="tries">Tap an example to draw it</h2>
     <a class="try" href="#dbt-labs/jaffle_shop_duckdb" data-view="tables">
       <img data-shot="flow" alt="" width="1200" height="940">
       <strong>dbt-labs/jaffle_shop_duckdb</strong>
-      <span data-t="try1">Data flow: which tables the SQL reads, and which it makes</span>
+      <span data-t="try1">Data flow: the tables the SQL reads and builds</span>
     </a>
     <a class="try" href="#fivetran/dbt_stripe" data-view="map">
       <img data-shot="parts" loading="lazy" alt="" width="1200" height="720">
       <strong>fivetran/dbt_stripe</strong>
-      <span data-t="try2">Parts: which folder uses which</span>
+      <span data-t="try2">Parts: the folders and what each one uses</span>
     </a>
     <a class="try" href="#pallets/click" data-view="hotspots">
       <img data-shot="hotspots" loading="lazy" alt="" width="1200" height="720">
       <strong>pallets/click</strong>
-      <span data-t="try3">Hotspots: the files to look at first</span>
+      <span data-t="try3">Hotspots: the files to review first</span>
     </a>
   </section>
   <details class="notes">
-    <summary data-t="notes">What it does not read</summary>
+    <summary data-t="notes">What this page does not read</summary>
     <ul>
-      <li data-t="note1">Private repositories.</li>
-      <li data-t="note2">Images, archives and files over 1 MB. A very large repository is cut at 3,000 files, code first.</li>
-      <li data-t="note3">Git history, so hotspots do not count how often a file changes.</li>
-      <li data-t="note4">GitHub answers 60 requests an hour from a browser that is not signed in. One map takes 3.</li>
-      <li data-t="note5">The first map also downloads Python, about 13 MB. Your browser keeps it for the next one.</li>
+      <li data-t="note1">You can map public repositories here. For private ones, install arche.</li>
+      <li data-t="note2">arche skips images, archives and files over 1 MB. It reads up to 3,000 files, code first.</li>
+      <li data-t="note3">It does not download the Git history, so hotspots leave out how often a file changes.</li>
+      <li data-t="note4">GitHub answers 60 requests an hour from a signed-out browser. One map takes 3.</li>
+      <li data-t="note5">Your first map also downloads Python, about 13 MB. The browser keeps it for the next one.</li>
     </ul>
   </details>
   <section class="gate">
     <div>
       <h2 data-t="gate">For private code, run arche on your machine</h2>
-      <p data-t="gatetext">In Claude Code, your agent also names the parts and writes what each one does.</p>
-      <p class="gate-links"><a href="../gallery/" data-t="gallery">See maps drawn that way</a> <a href="https://github.com/Meerkatia/arche" data-t="install">Install guide</a></p>
+      <p data-t="gatetext">In Claude Code, your agent names the parts and writes what each one does.</p>
+      <p class="gate-links"><a href="../gallery/" data-t="gallery">See maps with agent-written names</a> <a href="https://github.com/Meerkatia/arche" data-t="install">Install guide</a></p>
     </div>
     <pre><code>/plugin marketplace add Meerkatia/skills
 /plugin install arche@meerkatia</code></pre>

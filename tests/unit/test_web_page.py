@@ -123,3 +123,22 @@ def test_address_box_reads_what_people_paste():
     done = subprocess.run([NODE, "--input-type=module", "-e", script, (WEB / "app.js").as_uri(), json.dumps(list(cases))],
                           check=True, capture_output=True, text=True)
     assert json.loads(done.stdout) == list(cases.values())
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_page_says_everything_in_english_and_korean():
+    script = ("import(process.argv[1]).then(m => console.log(JSON.stringify(Object.fromEntries(Object.entries(m.TEXT)"
+              ".map(([lang, t]) => [lang, {keys: Object.keys(t), errors: Object.keys(t.errors), title: t.title}])))))")
+    done = subprocess.run([NODE, "--input-type=module", "-e", script, (WEB / "app.js").as_uri()],
+                          check=True, capture_output=True, text=True)
+    text = json.loads(done.stdout)
+    assert sorted(text) == ["en", "ko"]
+    assert text["en"]["keys"] == text["ko"]["keys"]
+    assert text["en"]["errors"] == text["ko"]["errors"]
+    page = (WEB / "index.html").read_text(encoding="utf-8")
+    assert set(re.findall(r'data-t="(\w+)"', page)) <= set(text["en"]["keys"])
+    assert text["en"]["title"] in page
+    # The example pictures show the map in the language of the page.
+    for shot in re.findall(r'data-shot="(\w+)"', page):
+        for lang in text:
+            assert (WEB / "img" / f"{shot}-{lang}.webp").is_file(), (shot, lang)

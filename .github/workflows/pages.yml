@@ -1,7 +1,9 @@
 name: pages
 
-# Publishes the example reports in docs/examples/first-run and the map gallery (docs/examples/gallery,
-# served at /arche/gallery/) to GitHub Pages.
+# Publishes the example reports in docs/examples/first-run, the map gallery (docs/examples/gallery,
+# served at /arche/gallery/) and the no-install page (docs/web, served at /arche/web/) to GitHub Pages.
+# The no-install page runs the arche scripts of the deployed commit (tools/web_engine.py packs them)
+# in Pyodide, copied from its npm package at the version pinned below.
 # docs/blog only holds redirects: the posts live on kooeric.github.io. Since the move to
 # Meerkatia this site is served at meerkatia.github.io/arche/.
 # One-time setup: Settings → Pages → Build and deployment → Source: GitHub Actions.
@@ -14,6 +16,10 @@ on:
       - docs/examples/pr-comment/**
       - docs/examples/gallery/**
       - docs/blog/**
+      - docs/web/**
+      - skills/arche/scripts/**
+      - skills/arche/assets/**
+      - tools/web_engine.py
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -42,6 +48,19 @@ jobs:
           cp -R docs/blog/. _site/blog/
           mkdir -p _site/gallery
           cp -R docs/examples/gallery/. _site/gallery/
+          mkdir -p _site/web/pyodide
+          cp -R docs/web/. _site/web/
+          python3 tools/web_engine.py _site/web/arche-engine.zip
+      - name: Add Pyodide to the no-install page
+        env:
+          PYODIDE_VERSION: 314.0.8
+        run: |
+          cd "$RUNNER_TEMP"
+          npm pack "pyodide@$PYODIDE_VERSION" --silent
+          tar -xzf "pyodide-$PYODIDE_VERSION.tgz"
+          cd package
+          cp pyodide.mjs pyodide.asm.mjs pyodide.asm.wasm python_stdlib.zip pyodide-lock.json "$GITHUB_WORKSPACE/_site/web/pyodide/"
+          echo "Pyodide $PYODIDE_VERSION (npm package pyodide), Mozilla Public License 2.0: https://github.com/pyodide/pyodide" > "$GITHUB_WORKSPACE/_site/web/pyodide/NOTICE.txt"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

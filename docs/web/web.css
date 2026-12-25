@@ -1,0 +1,33 @@
+:root { --bg: #fff; --ink: #111214; --muted: #5f6368; --line: #e2e2e6; --card: #f5f5f6; --link: #0e7a4f; --bad: #b4342c;
+  --sans: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0c0d0e; --ink: #ececee; --muted: #a3a6ad; --line: #2a2d31; --card: #16181a; --link: #5fd49b; --bad: #f08a80; }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); word-break: keep-all; }
+a { color: var(--link); }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.brand { font: 600 12px var(--mono); letter-spacing: .16em; text-decoration: none; }
+form { display: flex; gap: 8px; flex: 1 1 320px; min-width: 0; max-width: 100%; }
+label { display: flex; align-items: center; flex: 1; min-width: 0; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+label span { color: var(--muted); font: 13px var(--mono); }
+input { flex: 1; min-width: 0; padding: 8px 2px; border: 0; outline: none; background: transparent; color: var(--ink); font: 16px var(--mono); }
+label:focus-within { border-color: var(--link); }
+button { flex: none; white-space: nowrap; padding: 8px 16px; border: 0; border-radius: 8px; background: var(--link); color: var(--bg); font: 600 14px var(--sans); cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--muted); }
+#status { min-height: 38px; padding: 8px 16px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+#status:empty { display: none; }
+#status b { color: var(--ink); font-weight: 600; }
+#status .bad { color: var(--bad); }
+#status progress { width: 120px; height: 8px; margin-left: 8px; vertical-align: middle; accent-color: var(--link); }
+main { display: flex; flex: 1; min-height: 0; }
+iframe { flex: 1; width: 100%; height: 100%; border: 0; background: var(--bg); }
+.intro { max-width: 760px; margin: 0 auto; padding: 48px 20px 64px; }
+.intro h1 { margin: 0 0 14px; font-size: 30px; line-height: 1.25; }
+.intro p { margin: 0 0 12px; }
+.intro .fine { color: var(--muted); font-size: 14px; }
+code { font: 14px var(--mono); }
+@media (max-width: 520px) { label span { display: none; } header { padding: 10px 12px; } .intro { padding-top: 28px; } .intro h1 { font-size: 24px; } }

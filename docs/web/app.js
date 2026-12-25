@@ -1,0 +1,138 @@
+// The no-install arche page: reads owner/repo from the box or the address (#owner/repo),
+// runs worker.js and shows the map it returns.
+const TEXT = {
+  en: {
+    go: 'Draw the map', examples: 'Try',
+    title: 'Map a public repository, no install',
+    lede: 'Type the part of a GitHub address after github.com/. Your browser downloads the files from GitHub and runs arche on them, here, in Python compiled to WebAssembly. No server reads your request, and there is nothing to install.',
+    what: 'You get the same map as arche run: parts and the imports between them, the data flow of SQL and dbt models, hotspots, and a report. Every line cites the file it came from.',
+    limits: 'Public repositories only. GitHub lets a browser that is not signed in make 60 API calls an hour, and a map takes 3. Images, archives and files over 1 MB are skipped; very large repositories are cut at 3,000 files. The first map also downloads the Python runtime (about 13 MB), which your browser then keeps.',
+    more: 'Maps with agent-written part names and summaries:', gallery: 'gallery', install: 'install arche for private code',
+    bad: 'Type owner/repo, for example pallets/click.',
+    asking: 'Asking GitHub for the files of', listed: (n, all, kb) => `downloading ${n} of ${all} files (${kb} KB)`,
+    loading: 'starting Python in your browser…', scan: n => `arche is reading ${n} files…`,
+    done: (n, d, s) => `${n} files read · download ${d} s · analysis ${s} s`, report: 'Open the report',
+    cut: 'only part of this repository was read (over 3,000 files or 40 MB)', failed: n => `${n} files did not download`,
+    version: v => `arche ${v}`,
+    errors: {
+      limit: t => 'GitHub allows 60 API calls an hour to a browser that is not signed in, and this one has used them.' + (t ? ' Try again after ' + new Date(t).toLocaleTimeString() + '.' : ''),
+      missing: () => 'GitHub has no public repository or branch by that name.',
+      network: () => 'Could not reach GitHub. Check the connection and try again.',
+      github: c => 'GitHub answered ' + c + '.',
+      empty: () => 'This repository has no files arche can read.',
+      engine: () => 'Could not load arche on this page. Reload and try again.',
+      crash: d => 'arche stopped: ' + d,
+    },
+  },
+  ko: {
+    go: '지도 그리기', examples: '예시',
+    title: '설치 없이 공개 저장소 지도 보기',
+    lede: 'GitHub 주소에서 github.com/ 뒤를 넣으세요. 브라우저가 GitHub에서 파일을 받고, 이 페이지 안의 Python(WebAssembly)으로 arche를 돌립니다. 요청을 받는 서버도, 설치할 것도 없습니다.',
+    what: 'arche run과 같은 지도가 나옵니다. 부품과 그 사이 import, SQL·dbt 모델의 데이터 흐름, 핫스팟, 리포트까지. 모든 선은 근거가 된 파일을 가리킵니다.',
+    limits: '공개 저장소만 됩니다. GitHub은 로그인하지 않은 브라우저에 API 호출을 시간당 60번 허용하고, 지도 한 장에 3번을 씁니다. 이미지·압축 파일과 1MB가 넘는 파일은 건너뛰고, 아주 큰 저장소는 3,000개에서 자릅니다. 첫 지도에서는 Python 실행 환경(약 13MB)도 받고, 그다음부터는 브라우저에 남아 있습니다.',
+    more: '에이전트가 부품 이름과 요약을 쓴 지도:', gallery: '갤러리', install: '비공개 코드는 arche 설치하기',
+    bad: 'owner/repo 꼴로 넣어 주세요. 예: pallets/click',
+    asking: 'GitHub에 파일 목록을 묻는 중:', listed: (n, all, kb) => `파일 ${all}개 중 ${n}개 받는 중 (${kb}KB)`,
+    loading: '브라우저에서 Python을 켜는 중…', scan: n => `arche가 파일 ${n}개를 읽는 중…`,
+    done: (n, d, s) => `읽은 파일 ${n}개 · 받기 ${d}초 · 분석 ${s}초`, report: '리포트 열기',
+    cut: '저장소 일부만 읽었습니다 (파일 3,000개 또는 40MB 초과)', failed: n => `파일 ${n}개를 받지 못했습니다`,
+    version: v => `arche ${v}`,
+    errors: {
+      limit: t => '로그인하지 않은 브라우저에 GitHub이 허용하는 시간당 API 호출 60번을 다 썼습니다.' + (t ? ' ' + new Date(t).toLocaleTimeString() + ' 이후에 다시 해 보세요.' : ''),
+      missing: () => '그 이름의 공개 저장소나 브랜치가 GitHub에 없습니다.',
+      network: () => 'GitHub에 연결하지 못했습니다. 연결을 확인하고 다시 해 보세요.',
+      github: c => 'GitHub이 ' + c + '로 답했습니다.',
+      empty: () => '이 저장소에는 arche가 읽을 파일이 없습니다.',
+      engine: () => '이 페이지에서 arche를 불러오지 못했습니다. 새로 고침 후 다시 해 보세요.',
+      crash: d => 'arche가 멈췄습니다: ' + d,
+    },
+  },
+};
+
+const PAGE = typeof document !== 'undefined';
+const params = new URLSearchParams(PAGE ? location.search : '');
+const LANG = (params.get('lang') || (PAGE ? navigator.language || '' : '').slice(0, 2)) === 'ko' ? 'ko' : 'en';
+const T = TEXT[LANG];
+const $ = id => document.getElementById(id);
+let worker = null, urls = [];
+
+// owner/repo, owner/repo/tree/REF or a full github.com address.
+export function parse(text) {
+  const clean = String(text || '').trim().replace(/^https?:\/\//, '').replace(/^(www\.)?github\.com\//, '').replace(/[?#].*/, '');
+  const match = clean.match(/^([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?(?:\/tree\/([^/\s]+))?\/?$/);
+  return match && match[2] !== '.' && match[2] !== '..' ? {owner: match[1], name: match[2], ref: match[3] || ''} : null;
+}
+
+function show(...parts) {
+  $('status').replaceChildren(...parts.filter(part => part !== null && part !== '').map(part => typeof part === 'string' ? document.createTextNode(part) : part));
+}
+const el = (tag, text, attrs) => Object.assign(document.createElement(tag), {textContent: text || ''}, attrs || {});
+
+function start(target) {
+  if (worker) worker.terminate();
+  urls.forEach(URL.revokeObjectURL);
+  urls = [];
+  const label = target.owner + '/' + target.name + (target.ref ? '@' + target.ref : '');
+  $('go').disabled = true;
+  show(T.asking + ' ', el('b', label));
+  let count = 0, listed = '';
+  worker = new Worker('worker.js', {type: 'module'});
+  worker.onmessage = ({data}) => {
+    if (data.type === 'listed') {
+      count = data.count;
+      listed = T.listed(data.count, data.total, Math.round(data.bytes / 1024));
+      show(el('b', label), ' · ', listed);
+    } else if (data.type === 'download') {
+      show(el('b', label), ' · ', listed, el('progress', '', {max: data.total, value: data.done}));
+    } else if (data.type === 'loading') {
+      show(el('b', label), ' · ', T.loading);
+    } else if (data.type === 'scan') {
+      show(el('b', label), ' · ', T.scan(count));
+    } else if (data.type === 'done') {
+      $('go').disabled = false;
+      const map = URL.createObjectURL(new Blob([data.map], {type: 'text/html'}));
+      const report = URL.createObjectURL(new Blob([data.report], {type: 'text/html'}));
+      urls = [map, report];
+      $('main').replaceChildren(el('iframe', '', {src: map, title: label}));
+      const source = el('a', data.owner + '/' + data.name + ' @ ' + data.sha.slice(0, 7), {href: 'https://github.com/' + data.owner + '/' + data.name + '/tree/' + data.sha});
+      const s = data.summary;
+      show(source, ' · ', T.done(s.analyzed, data.seconds.download.toFixed(1), data.seconds.scan.toFixed(1)), ' · ',
+        el('a', T.report, {href: report, target: '_blank'}), ' · ', T.version(data.version),
+        data.failed ? ' · ' + T.failed(data.failed) : '');
+    } else if (data.type === 'error') {
+      $('go').disabled = false;
+      show(el('b', label), ' · ', el('span', (T.errors[data.code] || T.errors.crash)(data.detail), {className: 'bad'}));
+    }
+    if (data.type === 'listed' && data.truncated) $('status').append(' · ' + T.cut);
+  };
+  const base = new URL('./', location.href).href;
+  worker.postMessage({...target, lang: LANG, base});
+}
+
+function fromHash() {
+  const target = parse(decodeURIComponent(location.hash.slice(1)));
+  $('lang').href = '?lang=' + (LANG === 'ko' ? 'en' : 'ko') + location.hash;
+  if (target) {
+    $('repo').value = target.owner + '/' + target.name + (target.ref ? '/tree/' + target.ref : '');
+    start(target);
+  }
+}
+
+if (PAGE && $('form')) {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-t]').forEach(node => { node.textContent = T[node.dataset.t]; });
+  if (LANG === 'ko') {
+    document.title = 'arche 웹: 설치 없이 공개 GitHub 저장소 지도 보기';
+    Object.assign($('lang'), {href: '?lang=en', textContent: 'English', lang: 'en'});
+  }
+  $('form').addEventListener('submit', event => {
+    event.preventDefault();
+    const target = parse($('repo').value);
+    if (!target) return show(el('span', T.bad, {className: 'bad'}));
+    const hash = '#' + target.owner + '/' + target.name + (target.ref ? '/tree/' + target.ref : '');
+    if (location.hash === hash) start(target);
+    else location.hash = hash;
+  });
+  addEventListener('hashchange', fromHash);
+  fromHash();
+}

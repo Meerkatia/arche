@@ -34,6 +34,17 @@ DIRECTORY_MANIFEST = DIRECTORY / ".claude-plugin" / "plugin.json"
 # the check until this table follows it.
 DIRECTORY_TEXT = [
     (
+        # The directory's reviewed text stays as it is until its next version is submitted.
+        "relevant Python, Go, Rust, Dart,",
+        "relevant Python, Go, Dart,",
+    ),
+    (
+        " In Rust, an edge with `rule: rust_macro_in_scope` comes from a macro called by name, and `rust_module_unseen_item`"
+        " names something the module's text does not show (a macro or a glob can supply it); both are inferred, and `same_crate`"
+        " marks files Cargo compiles together, whose loops are not import cycles.",
+        "",
+    ),
+    (
         "Use the bundled helpers for repository facts,",
         "Use the arche program for repository facts,",
     ),

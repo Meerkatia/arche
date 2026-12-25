@@ -1,5 +1,13 @@
 # Arche 릴리스 노트
 
+## 1.12.0 (준비 중)
+
+- Rust를 읽습니다. `Cargo.toml`에서 크레이트 루트(`src/lib.rs`, `src/main.rs`, `src/bin`, `tests`, `examples`, `benches`, `build.rs`, `path`로 지정한 타깃)와 의존성 이름을 읽고, 루트마다 `mod` 선언을 따라 모듈 트리를 만듭니다. `use` 묶음, `crate::`·`self::`·`super::` 경로, `#[path]`, 워크스페이스의 다른 크레이트, 이름을 바꾼 의존성, `#[macro_export]` 매크로를 그 이름이 있는 파일로 연결합니다. 모듈이 있고 이름도 그 안에 적혀 있으면 확인됨, 모듈은 있지만 이름이 보이지 않으면(매크로나 `use a::*`가 만들 수 있음) 추론됨입니다. `#[macro_use]`로 공유하는 매크로를 이름으로 부르는 파일도 그 매크로 파일에 추론됨으로 연결합니다. 같은 크레이트의 파일은 함께 컴파일되므로 서로 가리켜도 import 순환으로 세지 않습니다.
+- 핫스팟이 Rust의 `if`·`for`·`while`·`match` 갈래와 `&&`·`||`를 셉니다. 같은 파일의 `#[cfg(test)]` 모듈은 빼고 셉니다.
+- ripgrep, axum, tokio에서 모듈 626개를 rustdoc이 내놓은 결과와 대조해 모두 같은 파일을 가리키는 것을 확인했습니다. 이름 2,144개 중 axum의 매크로가 만드는 30개는 보이지 않습니다.
+- 아직 읽지 않는 것: 매크로가 만드는 항목, axum·actix·rocket의 HTTP 라우트, 쓰이지 않는 Rust 코드 후보.
+- 설치 없는 웹 페이지(`/arche/web/`)도 같은 코드로 Rust 저장소를 읽습니다. Claude 디렉터리 플러그인(`directory/arche`)은 그대로입니다.
+
 ## 1.11.1
 
 - Python 상수에 담긴 SQL 안의 dbt `{{ ref() }}`(dbt 통합 테스트가 이렇게 씁니다) 때문에 그래프에 없는 `파일.py#상수` 노드로 가는 연결이 생겨, 지도 단계가 `atlas.py`의 `KeyError`로 멈추던 문제를 고쳤습니다. elementary-data/dbt-data-reliability에서 재현했습니다. 이런 상수에서 나온 dbt ref와 패키지 ref는 테이블 읽기와 같은 방식으로 그 Python 파일에 붙습니다.

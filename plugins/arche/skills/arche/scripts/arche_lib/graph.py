@@ -137,6 +137,7 @@ def _edge(importer: str, imp: dict, result: dict) -> dict:
     }
     if result["status"] in _RESOLVED:
         rule = {"rule": result["rule"]} if "rule" in result else {}
+        rule.update({"same_crate": True} if result.get("same_crate") else {})
         return {**base, **rule, **({"target_build_constraints": result["target_build_constraints"]} if "target_build_constraints" in result else {}), "to": _file_id(result["to"]), "names": result["names"]}
     candidates = {"candidates": result["candidates"]} if "candidates" in result else {}
     return {**base, **candidates, "to": None, "spec": result["spec"], "reason": result["reason"]}

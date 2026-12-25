@@ -1,49 +1,65 @@
 // The no-install arche page: reads owner/repo from the box or the address (#owner/repo),
 // runs worker.js and shows the map it returns.
-const TEXT = {
+export const TEXT = {
   en: {
-    go: 'Draw the map', examples: 'Try',
-    title: 'Map a public repository, no install',
-    lede: 'Type the part of a GitHub address after github.com/. Your browser downloads the files from GitHub and runs arche on them, here, in Python compiled to WebAssembly. No server reads your request, and there is nothing to install.',
-    what: 'You get the map arche run draws: parts and the imports between them, the data flow of SQL and dbt models, hotspots, and a report. Only the files are read, not the Git history, so hotspots do not count how often a file changes.',
-    limits: 'Public repositories only. GitHub lets a browser that is not signed in make 60 API calls an hour, and a map takes 3. Images, archives and files over 1 MB are not read; a very large repository is cut at 3,000 files, code first. The first map also downloads the Python runtime (about 13 MB), which your browser then keeps.',
-    more: 'Maps with agent-written part names and summaries:', gallery: 'gallery', install: 'install arche for private code',
+    go: 'Draw the map', stop: 'Stop', home: 'Back to the start page',
+    title: 'Paste a repository, get a map of its code',
+    lede: 'Your browser downloads the files from GitHub and draws the map on this page. You do not install anything or sign in.',
+    step1: 'Get the list of files', step2: 'Download the files', step3: 'Start Python in your browser', step4: 'Read the code and draw',
+    tries: 'Tap an example to draw it',
+    try1: 'Data flow: the tables the SQL reads and builds', try2: 'Parts: the folders and what each one uses', try3: 'Hotspots: the files to review first',
+    notes: 'What this page does not read',
+    note1: 'You can map public repositories here. For private ones, install arche.',
+    note2: 'arche skips images, archives and files over 1 MB. It reads up to 3,000 files, code first.',
+    note3: 'It does not download the Git history, so hotspots leave out how often a file changes.',
+    note4: 'GitHub answers 60 requests an hour from a signed-out browser. One map takes 3.',
+    note5: 'Your first map also downloads Python, about 13 MB. The browser keeps it for the next one.',
+    gate: 'For private code, run arche on your machine',
+    gatetext: 'In Claude Code, your agent names the parts and writes what each one does.',
+    gallery: 'See maps with agent-written names', install: 'Install guide',
     bad: 'Type owner/repo, for example pallets/click.',
-    asking: 'Asking GitHub for the files of', listed: (n, all, kb) => `downloading ${n} of ${all} files (${kb} KB)`,
-    loading: 'starting Python in your browser…', scan: n => `arche is reading ${n} files…`,
-    done: (n, d, s) => `${n} files read · download ${d} s · analysis ${s} s`, map: 'Map', report: 'Report',
-    cut: 'only part of this repository was read (more than 3,000 files or 40 MB)', failed: n => `${n} files did not download`,
-    version: v => `arche ${v}`,
+    drawing: name => `Drawing ${name}`, tab: name => `${name}, mapped by arche`,
+    found: n => `${n} found`, first: 'about 13 MB the first time', reading: n => `${n} files`,
+    done: (n, s) => `${n} files, ${s} s`, map: 'Map', report: 'Report',
+    cut: 'Only part of this repository was read: it has more than 3,000 files or 40 MB.', failed: n => `${n} files did not download.`,
     errors: {
-      limit: t => 'GitHub allows 60 API calls an hour to a browser that is not signed in, and this one has used them.' + (t ? ' Try again after ' + new Date(t).toLocaleTimeString() + '.' : ''),
+      limit: t => 'This browser has used the 60 requests an hour GitHub allows without signing in.' + (t ? ' Try again after ' + new Date(t).toLocaleTimeString() + '.' : ''),
       missing: () => 'GitHub has no public repository or branch by that name.',
       network: () => 'Could not reach GitHub. Check the connection and try again.',
-      github: c => 'GitHub answered ' + c + '.',
+      github: c => 'GitHub answered ' + c + '. Try again in a moment.',
       empty: () => 'This repository has no files arche can read.',
       engine: () => 'Could not load arche on this page. Reload and try again.',
       crash: d => 'arche stopped: ' + d,
     },
   },
   ko: {
-    go: '지도 그리기', examples: '예시',
-    title: '설치 없이 공개 저장소 지도 보기',
-    lede: 'GitHub 주소에서 github.com/ 뒤를 넣으세요. 브라우저가 GitHub에서 파일을 받고, 이 페이지 안의 Python(WebAssembly)으로 arche를 돌립니다. 요청을 받는 서버도, 설치할 것도 없습니다.',
-    what: 'arche run이 그리는 지도가 나옵니다. 부품과 그 사이 import, SQL·dbt 모델의 데이터 흐름, 핫스팟, 리포트까지. Git 기록은 받지 않고 파일만 읽으므로, 핫스팟에 변경 횟수는 들어가지 않습니다.',
-    limits: '공개 저장소만 됩니다. GitHub은 로그인하지 않은 브라우저에 API 호출을 시간당 60번 허용하고, 지도 한 장에 3번을 씁니다. 이미지·압축 파일과 1MB가 넘는 파일은 읽지 않고, 아주 큰 저장소는 코드부터 3,000개까지만 읽습니다. 첫 지도에서는 Python 실행 환경(약 13MB)도 받고, 그다음부터는 브라우저에 남아 있습니다.',
-    more: '에이전트가 부품 이름과 요약을 쓴 지도:', gallery: '갤러리', install: '비공개 코드는 arche 설치하기',
-    bad: 'owner/repo 꼴로 넣어 주세요. 예: pallets/click',
-    asking: 'GitHub에 파일 목록을 묻는 중:', listed: (n, all, kb) => `파일 ${all}개 중 ${n}개 받는 중 (${kb}KB)`,
-    loading: '브라우저에서 Python을 켜는 중…', scan: n => `arche가 파일 ${n}개를 읽는 중…`,
-    done: (n, d, s) => `읽은 파일 ${n}개 · 받기 ${d}초 · 분석 ${s}초`, map: '지도', report: '리포트',
-    cut: '저장소 일부만 읽었습니다 (파일 3,000개 또는 40MB 초과)', failed: n => `파일 ${n}개를 받지 못했습니다`,
-    version: v => `arche ${v}`,
+    go: '지도 그리기', stop: '그만하기', home: '첫 화면으로',
+    title: '저장소 주소를 넣으면 코드 지도가 나옵니다',
+    lede: '브라우저가 GitHub에서 파일을 받아 이 페이지에서 지도를 그립니다. 설치나 가입은 필요 없습니다.',
+    step1: '파일 목록 가져오기', step2: '파일 내려받기', step3: '브라우저에서 Python 켜기', step4: '코드 읽고 지도 그리기',
+    tries: '예시를 눌러 그려 보세요',
+    try1: '데이터 흐름: SQL이 읽는 테이블과 만드는 테이블', try2: '부품: 폴더와 그 폴더가 쓰는 폴더', try3: '핫스팟: 먼저 살펴볼 파일',
+    notes: '이 페이지가 읽지 않는 것',
+    note1: '공개 저장소만 그릴 수 있습니다. 비공개 저장소는 arche를 설치해서 그리세요.',
+    note2: '이미지와 압축 파일, 1MB가 넘는 파일은 건너뜁니다. 파일은 코드부터 3,000개까지 읽습니다.',
+    note3: 'Git 기록은 받지 않으므로 핫스팟에 변경 횟수가 들어가지 않습니다.',
+    note4: 'GitHub은 로그인하지 않은 브라우저의 요청을 한 시간에 60번까지 받습니다. 지도 한 장에 3번을 씁니다.',
+    note5: '첫 지도를 그릴 때는 Python 약 13MB도 함께 받습니다. 다음부터는 브라우저에 남아 있습니다.',
+    gate: '비공개 코드는 내\u00a0컴퓨터에서 그리세요',
+    gatetext: 'Claude Code에 설치하면 에이전트가 부품마다 이름과 하는 일을 써\u00a0줍니다.',
+    gallery: '에이전트가 이름을 붙인 지도 보기', install: '설치 안내',
+    bad: 'owner/repo 형식으로 넣어 주세요. 예: pallets/click',
+    drawing: name => `${name} 지도를 그리는 중`, tab: name => `${name} 지도, arche`,
+    found: n => `${n}개`, first: '처음 한 번은 약 13MB를 받습니다', reading: n => `파일 ${n}개`,
+    done: (n, s) => `파일 ${n}개, ${s}초`, map: '지도', report: '리포트',
+    cut: '파일이 3,000개 또는 40MB를 넘어 저장소 일부만 읽었습니다.', failed: n => `파일 ${n}개를 받지 못했습니다.`,
     errors: {
-      limit: t => '로그인하지 않은 브라우저에 GitHub이 허용하는 시간당 API 호출 60번을 다 썼습니다.' + (t ? ' ' + new Date(t).toLocaleTimeString() + ' 이후에 다시 해 보세요.' : ''),
+      limit: t => '로그인하지 않은 브라우저에 GitHub이 허용하는 시간당 요청 60번을 다 썼습니다.' + (t ? ' ' + new Date(t).toLocaleTimeString() + ' 이후에 다시 해 보세요.' : ''),
       missing: () => '그 이름의 공개 저장소나 브랜치가 GitHub에 없습니다.',
       network: () => 'GitHub에 연결하지 못했습니다. 연결을 확인하고 다시 해 보세요.',
-      github: c => 'GitHub이 ' + c + '로 답했습니다.',
+      github: c => 'GitHub이 ' + c + ' 오류로 답했습니다. 잠시 뒤에 다시 해 보세요.',
       empty: () => '이 저장소에는 arche가 읽을 파일이 없습니다.',
-      engine: () => '이 페이지에서 arche를 불러오지 못했습니다. 새로 고침 후 다시 해 보세요.',
+      engine: () => '이 페이지에서 arche를 불러오지 못했습니다. 새로 고친 뒤 다시 해 보세요.',
       crash: d => 'arche가 멈췄습니다: ' + d,
     },
   },
@@ -53,8 +69,9 @@ const PAGE = typeof document !== 'undefined';
 const params = new URLSearchParams(PAGE ? location.search : '');
 const LANG = (params.get('lang') || (PAGE ? navigator.language || '' : '').slice(0, 2)) === 'ko' ? 'ko' : 'en';
 const T = TEXT[LANG];
+const HOME = !PAGE ? '' : LANG === 'ko' ? 'arche 웹: 설치 없이 공개 GitHub 저장소 지도 보기' : document.title;
 const $ = id => document.getElementById(id);
-let worker = null, urls = [];
+let worker = null, urls = [], view = '';
 
 // owner/repo, owner/repo/tree/REF or a full github.com address.
 export function parse(text) {
@@ -67,6 +84,30 @@ function show(...parts) {
   $('status').replaceChildren(...parts.filter(part => part !== null && part !== '').map(part => typeof part === 'string' ? document.createTextNode(part) : part));
 }
 const el = (tag, text, attrs) => Object.assign(document.createElement(tag), {textContent: text || ''}, attrs || {});
+
+// idle, busy, done or error: web.css decides what each one shows.
+function enter(name, title) {
+  document.body.dataset.state = name;
+  // A long owner/repo breaks after its slash, not at a hyphen.
+  $('title').textContent = (title || T.title).replace(/\//g, '/\u200b').replace(/-/g, '\u2011');
+  if (name !== 'done') $('frame').replaceChildren();
+}
+// Marks the steps before `at` as passed and writes a note beside the current one.
+function step(at, note) {
+  [...$('steps').children].forEach((item, i) => {
+    item.className = i < at ? 'was' : i === at ? 'now' : '';
+    if (i === at) item.setAttribute('aria-current', 'step');
+    else item.removeAttribute('aria-current');
+    if (i === at) item.querySelector('small').textContent = note || '';
+    else if (i > at) item.querySelector('small').textContent = '';
+  });
+}
+function reset() {
+  if (worker) worker.terminate();
+  worker = null;
+  urls.forEach(URL.revokeObjectURL);
+  urls = [];
+}
 
 // The two pages become blob: addresses. On disk they link to each other as map.html and report.html,
 // which a blob: page cannot resolve, and a page opened from another one inherits its content security
@@ -92,57 +133,77 @@ function connect(frame, map, report) {
 }
 
 function start(target) {
-  if (worker) worker.terminate();
-  urls.forEach(URL.revokeObjectURL);
-  urls = [];
+  reset();
   const label = target.owner + '/' + target.name + (target.ref ? '@' + target.ref : '');
-  $('go').disabled = true;
-  show(T.asking + ' ', el('b', label));
-  let count = 0, listed = '';
+  const opened = view;
+  view = '';
+  const fail = text => {
+    enter('error');
+    show(el('span', label + ': ' + text, {className: 'bad'}));
+  };
+  let count = 0;
+  enter('busy', T.drawing(label));
+  document.title = T.drawing(label);
+  scrollTo(0, 0);
+  step(0);
+  show(T.step1);
   worker = new Worker('worker.js', {type: 'module'});
   worker.onmessage = ({data}) => {
     if (data.type === 'listed') {
       count = data.count;
-      listed = T.listed(data.count, data.total, Math.round(data.bytes / 1024));
-      show(el('b', label), ' · ', listed);
+      step(0, T.found(data.total));
+      step(1, '0 / ' + count);
+      show(T.step2);
     } else if (data.type === 'download') {
-      show(el('b', label), ' · ', listed, el('progress', '', {max: data.total, value: data.done}));
+      step(1, data.done + ' / ' + data.total);
     } else if (data.type === 'loading') {
-      show(el('b', label), ' · ', T.loading);
+      step(2, T.first);
+      show(T.step3);
     } else if (data.type === 'scan') {
-      show(el('b', label), ' · ', T.scan(count));
+      step(3, T.reading(count));
+      show(T.step4);
     } else if (data.type === 'done') {
-      $('go').disabled = false;
-      const [map, report] = urls = pages(data);
-      const frame = el('iframe', '', {src: map, title: label});
-      frame.addEventListener('load', () => connect(frame, map, report));
-      $('main').replaceChildren(frame);
-      const open = (text, url) => {
-        const link = el('a', text, {href: url});
-        link.addEventListener('click', event => {
-          if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-          event.preventDefault();
-          frame.src = url;
-        });
-        return link;
-      };
-      const source = el('a', data.owner + '/' + data.name + ' @ ' + data.sha.slice(0, 7), {href: 'https://github.com/' + data.owner + '/' + data.name + '/tree/' + data.sha});
-      const s = data.summary;
-      show(source, ' · ', T.done(s.analyzed, data.seconds.download.toFixed(1), data.seconds.scan.toFixed(1)), ' · ',
-        open(T.map, map), ' · ', open(T.report, report), ' · ', T.version(data.version),
-        data.failed ? el('span', ' · ' + T.failed(data.failed), {className: 'bad'}) : '',
-        data.partial ? el('span', ' · ' + T.cut, {className: 'bad'}) : '');
+      finish(data, label, opened);
     } else if (data.type === 'error') {
-      $('go').disabled = false;
-      show(el('b', label), ' · ', el('span', (T.errors[data.code] || T.errors.crash)(data.detail), {className: 'bad'}));
+      fail((T.errors[data.code] || T.errors.crash)(data.detail));
     }
   };
-  worker.onerror = event => {
-    $('go').disabled = false;
-    show(el('b', label), ' · ', el('span', T.errors.crash(event.message || ''), {className: 'bad'}));
-  };
+  worker.onerror = event => fail(T.errors.crash(event.message || ''));
   const base = new URL('./', location.href).href;
   worker.postMessage({...target, lang: LANG, base});
+}
+
+function finish(data, label, opened) {
+  enter('done');
+  document.title = T.tab(label);
+  const [map, report] = urls = pages(data);
+  const frame = el('iframe', '', {src: map + (opened ? '#' + opened : ''), title: label});
+  const tabs = el('span', '', {className: 'tabs'});
+  const tab = (text, url) => {
+    const link = el('a', text, {href: url});
+    link.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      frame.src = url;
+    });
+    return link;
+  };
+  tabs.append(tab(T.map, map), tab(T.report, report));
+  frame.addEventListener('load', () => {
+    connect(frame, map, report);
+    const at = frame.contentWindow.location.href.split('#')[0];
+    for (const link of tabs.children) {
+      if (link.href === at) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+  });
+  $('frame').replaceChildren(frame);
+  const source = el('a', data.sha.slice(0, 7), {href: 'https://github.com/' + data.owner + '/' + data.name + '/tree/' + data.sha,
+    title: 'GitHub ' + data.owner + '/' + data.name + ' @ ' + data.sha.slice(0, 7)});
+  const seconds = Math.max(1, Math.round(data.seconds.download + data.seconds.scan));
+  show(tabs, el('span', T.done(data.summary.analyzed, seconds)), source, el('span', 'arche ' + data.version, {className: 'version'}),
+    data.failed ? el('span', T.failed(data.failed), {className: 'bad'}) : '',
+    data.partial ? el('span', T.cut, {className: 'bad'}) : '');
 }
 
 function fromHash() {
@@ -153,23 +214,46 @@ function fromHash() {
   if (target) {
     $('repo').value = target.owner + '/' + target.name + (target.ref ? '/tree/' + target.ref : '');
     start(target);
+  } else {
+    reset();
+    enter('idle');
+    show();
+    document.title = HOME;
   }
 }
 
 if (PAGE && $('form')) {
   document.documentElement.lang = LANG;
   document.querySelectorAll('[data-t]').forEach(node => { node.textContent = T[node.dataset.t]; });
+  Object.assign($('home'), {href: '?lang=' + LANG, title: T.home});
+  $('home').setAttribute('aria-label', T.home);
+  document.querySelectorAll('[data-shot]').forEach(node => { node.src = 'img/' + node.dataset.shot + '-' + LANG + '.webp'; });
   if (LANG === 'ko') {
-    document.title = 'arche 웹: 설치 없이 공개 GitHub 저장소 지도 보기';
+    document.querySelectorAll('[data-site]').forEach(node => { node.href = '/ko' + node.dataset.site; });
     Object.assign($('lang'), {href: '?lang=en', textContent: 'English', lang: 'en'});
   }
   $('form').addEventListener('submit', event => {
     event.preventDefault();
     const target = parse($('repo').value);
-    if (!target) return show(el('span', T.bad, {className: 'bad'}));
+    if (!target) {
+      if (document.body.dataset.state === 'done') {  // a typo must not close the open map
+        $('repo').setCustomValidity(T.bad);
+        return $('repo').reportValidity();
+      }
+      enter('error');
+      return show(el('span', T.bad, {className: 'bad'}));
+    }
     const hash = '#' + target.owner + '/' + target.name + (target.ref ? '/tree/' + target.ref : '');
     if (location.hash === hash) start(target);
     else location.hash = hash;
+  });
+  $('repo').addEventListener('input', () => $('repo').setCustomValidity(''));
+  // An example opens on the view its picture shows.
+  document.querySelectorAll('.try').forEach(link => link.addEventListener('click', () => { view = link.dataset.view; }));
+  $('stop').addEventListener('click', () => {
+    history.pushState(null, '', location.pathname + location.search);
+    fromHash();
+    $('repo').focus();
   });
   addEventListener('hashchange', fromHash);
   fromHash();

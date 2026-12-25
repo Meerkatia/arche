@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = ["app", "crates/shop-core", "crates/receipt"]
+
+[workspace.package]
+edition = "2021"
+
+[workspace.dependencies]
+shop-core = { path = "crates/shop-core" }

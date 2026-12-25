@@ -6,11 +6,13 @@ import score
 from arche_lib import jsonio
 
 FIXTURES = {"py-basic", "py-dynamic", "secrets", "ts-basic", "ts-alias", "ts-dynamic", "dart-basic", "hono-mobile", "jvm-basic", "airflow-sql",
-            "dbt-docs"}
+            "dbt-docs", "rust-basic"}
 INFERRED_ONLY = {
     ("py-dynamic", "tools/run.py", "vendor_local/helper.py"),
     ("ts-alias", "src/main.ts", "packages/legacy/src/index.ts"),
     ("jvm-basic", "app/src/main/kotlin/com/acme/shop/data/OrderRepository.kt", "app/src/main/java/com/acme/shop/model/Order.java"),
+    # A Rust macro written in one file and called by name in another.
+    ("rust-basic", "crates/shop-core/src/model/ids.rs", "crates/shop-core/src/macros.rs"),
 }
 # Same-package Java and Kotlin types have no import statement; they are inferred and stay out of recall.
 IMPLICIT = {
@@ -45,7 +47,7 @@ def test_import_edges_meet_the_release_gates(results):
 
 
 def test_every_language_is_scored(results):
-    assert set(score.by_language(results)) == {"python", "typescript", "dart", "java", "kotlin"}
+    assert set(score.by_language(results)) == {"python", "typescript", "dart", "java", "kotlin", "rust"}
 
 
 def test_file_references_stay_out_of_import_precision_and_recall(results):
@@ -78,7 +80,8 @@ def test_dbt_model_tables_and_sources_are_scored_as_their_own_exact_sets():
 
 def test_edges_not_verified_are_exactly_the_ones_declared_as_inferred(results):
     missed = {(r["fixture"],) + edge for r in results for edge in r["false_negative"]}
-    inferred = {(r["fixture"],) + edge for r in results for edge in r["inferred_correct"]}
+    # A Rust file can declare a module and also name an item in it that only a macro writes.
+    inferred = {(r["fixture"],) + edge for r in results for edge in set(r["inferred_correct"]) - set(r["true_positive"])}
 
     assert missed == INFERRED_ONLY
     assert inferred == INFERRED_ONLY | IMPLICIT

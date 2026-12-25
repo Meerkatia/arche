@@ -269,7 +269,7 @@ def _audit(edges, anchors):
     sorter = TopologicalSorter()
     for edge in edges:
         if edge.get("kind", "IMPORTS") != "IMPORTS" or edge["status"] != "verified" or any(
-            edge.get(flag) for flag in ("type_only", "conditional", "dynamic")
+            edge.get(flag) for flag in ("type_only", "conditional", "dynamic", "same_crate")
         ):
             continue
         source, target = edge["from"], edge["to"]
@@ -278,7 +278,7 @@ def _audit(edges, anchors):
     duplicates = []
     grouped = defaultdict(list)
     for edge in edges:
-        if edge.get("kind", "IMPORTS") == "IMPORTS" and edge["status"] == "verified" and not any(edge.get(flag) for flag in ("type_only", "conditional", "dynamic")):
+        if edge.get("kind", "IMPORTS") == "IMPORTS" and edge["status"] == "verified" and not any(edge.get(flag) for flag in ("type_only", "conditional", "dynamic", "same_crate")):
             grouped[(edge["from"], edge["to"])].append(edge)
     for (source, target), group in sorted(grouped.items()):
         locations = sorted({(e["evidence"]["path"], e["evidence"]["line"]) for e in group})

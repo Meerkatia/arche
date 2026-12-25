@@ -4,7 +4,8 @@ Review candidates, not defects. Complexity is counted from source without runnin
 for Python, branch points from the syntax tree (if, elif, for, while, except, boolean
 operators, conditional expressions, comprehension conditions and match cases); for
 TypeScript, JavaScript, Dart, Go, Java and Kotlin, the words if, for, while, case, catch
-and when and the operators && and || in code (comments and strings are masked out).
+and when and the operators && and || in code (comments and strings are masked out); for
+Rust, if, for, while, && and || and each match arm but `_`, outside `#[cfg(test)]` modules.
 Coupling is the number of files that import a file plus the number it imports. Change
 frequency is the number of recent commits that touched the file, when Git history is
 readable. A file's score multiplies its complexity rank by the mean of its other ranks,
@@ -16,7 +17,7 @@ from collections import defaultdict
 
 from .langs.go import _RULES as GO
 from .langs.jvm import _JAVA, _KOTLIN
-from .lexer import DART, JS, line_of, mask
+from .lexer import DART, JS, RUST, line_of, mask
 
 HOTSPOT_LIMIT = 10
 MIN_BRANCHES = 10
@@ -25,11 +26,11 @@ IMPORTER_LIMIT = 8
 CHURN_COMMITS = 500
 
 _RULES = {"typescript": JS, "javascript": JS, "dart": DART, "go": GO, "java": _JAVA, "kotlin": _KOTLIN}
-LANGS = frozenset(_RULES) | {"python"}
+LANGS = frozenset(_RULES) | {"python", "rust"}
 # Tests, fixtures and generated code: a generated file (`client.gen.ts`, `api_pb2.py`, `model.g.dart`) is
 # complex by construction and is changed by running its generator, not by a fix task.
 _TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|specs?|e2e|fixtures|examples|samples|generated|__generated__|testdata|vendor|third_party|node_modules)(/|$)"
-                        r"|(^|/)test_[^/]*\.py$|_test\.(py|go|dart)$|\.(test|spec|d)\.[^/.]+$|(^|/)conftest\.py$"
+                        r"|(^|/)test_[^/]*\.py$|_test\.(py|go|dart)$|(^|[/_])tests?\.rs$|\.(test|spec|d)\.[^/.]+$|(^|/)conftest\.py$"
                         r"|\.(gen|generated|g|freezed|pb|min)\.[^/.]+$|_pb2(_grpc)?\.pyi?$|_generated\.[^/.]+$")
 _BRANCH = re.compile(r"\b(?:if|for|while|case|catch|when)\b|&&|\|\|")
 _KEYWORDS = frozenset({"if", "for", "while", "switch", "catch", "when", "return", "synchronized", "using", "with",
@@ -128,10 +129,65 @@ def _braced(text, lang):
     return total, [(name, line, counts[index]) for index, (_, _, name, line) in enumerate(regions)]
 
 
+# `for` also joins a trait to a type (`impl A for B {`) and opens a lifetime (`for<'a>`); `||` also
+# opens a closure and `&&` a double reference.
+_RUST_BRANCH = re.compile(r"\b(?:if|while)\b|\bfor\b(?=[^{};<]{1,200}?\bin\b)|[^_\s]\s*=>|&&(?=\s)"
+                          r"|(?<=[\w)\]?}\"'])(?<!\bmove)(?<!\breturn)\s+\|\|(?=\s)")
+_RUST_FN = re.compile(r"\bfn\s+(?:r#)?([A-Za-z_]\w*)")
+_RUST_TESTS = re.compile(r"#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\]\s*(?:pub(?:\s*\([^()]*\))?\s+)?mod\s+\w+\s*\{")
+
+
+def _rust(text):
+    """(branch points, [(name, line, branches)]) for Rust, without its `#[cfg(test)]` modules."""
+    item = mask(text, RUST)
+    masked = item.text
+    closing, open_ = {}, []
+    for match in re.finditer(r"[{}]", masked):
+        if match.group() == "{":
+            open_.append(match.start())
+        elif open_:
+            closing[open_.pop()] = match.start()
+    tests = [(match.end() - 1, closing.get(match.end() - 1, len(masked))) for match in _RUST_TESTS.finditer(masked)]
+    regions = []
+    for match in _RUST_FN.finditer(masked):
+        depth = 0
+        for char in re.finditer(r"[()\[\]{;]", masked[match.end():match.end() + 4000]):
+            if char.group() in "([":
+                depth += 1
+            elif char.group() in ")]":
+                depth -= 1
+            elif depth == 0:
+                if char.group() == "{":
+                    start = match.end() + char.start()
+                    regions.append((start, closing.get(start, len(masked)), match.group(1), line_of(item, match.start())))
+                break
+    counts = [0] * len(regions)
+    total = order = skip = 0
+    stack = []
+    for match in _RUST_BRANCH.finditer(masked):
+        position = match.start()
+        while skip < len(tests) and tests[skip][1] < position:
+            skip += 1
+        if skip < len(tests) and tests[skip][0] < position:
+            continue
+        total += 1
+        while order < len(regions) and regions[order][0] <= position:
+            stack.append(order)
+            order += 1
+        while stack and regions[stack[-1]][1] < position:
+            stack.pop()
+        if stack:
+            counts[stack[-1]] += 1
+    return total, [(name, line, counts[index]) for index, (start, _, name, line) in enumerate(regions)
+                   if not any(begin < start < end for begin, end in tests)]
+
+
 def complexity(text, lang):
     """(branch points, [(name, line, branches)]) or None for a language this does not count."""
     if lang == "python":
         return _python(text)
+    if lang == "rust":
+        return _rust(text)
     if lang in _RULES:
         return _braced(text, lang)
     return None
@@ -156,7 +212,7 @@ def _ranks(values):
 
 def _strict(edge):
     return (edge.get("kind", "IMPORTS") == "IMPORTS" and edge.get("status") == "verified" and edge.get("to")
-            and not any(edge.get(flag) for flag in ("type_only", "conditional", "dynamic")))
+            and not any(edge.get(flag) for flag in ("type_only", "conditional", "dynamic", "same_crate")))
 
 
 def _cycle_through(start, successors):

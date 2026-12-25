@@ -1,0 +1,147 @@
+{
+  "analyzed": [
+    "app/src/cli.rs",
+    "app/src/cli/options.rs",
+    "app/src/generated/routes.rs",
+    "app/src/main.rs",
+    "app/src/net/mod.rs",
+    "app/src/net/unix.rs",
+    "app/tests/checkout.rs",
+    "crates/receipt/src/lib.rs",
+    "crates/shop-core/examples/print.rs",
+    "crates/shop-core/src/lib.rs",
+    "crates/shop-core/src/macros.rs",
+    "crates/shop-core/src/model/ids.rs",
+    "crates/shop-core/src/model/mod.rs",
+    "crates/shop-core/src/model/status.rs"
+  ],
+  "skipped": [
+    {
+      "path": "Cargo.toml",
+      "reason": "unsupported_lang"
+    },
+    {
+      "path": "app/Cargo.toml",
+      "reason": "unsupported_lang"
+    },
+    {
+      "path": "crates/receipt/Cargo.toml",
+      "reason": "unsupported_lang"
+    },
+    {
+      "path": "crates/shop-core/Cargo.toml",
+      "reason": "unsupported_lang"
+    }
+  ],
+  "imports": [
+    {
+      "from": "app/src/cli.rs",
+      "to": "app/src/cli/options.rs"
+    },
+    {
+      "from": "app/src/main.rs",
+      "to": "app/src/cli.rs"
+    },
+    {
+      "from": "app/src/main.rs",
+      "to": "app/src/generated/routes.rs"
+    },
+    {
+      "from": "app/src/main.rs",
+      "to": "app/src/net/mod.rs"
+    },
+    {
+      "from": "app/src/main.rs",
+      "to": "crates/shop-core/src/macros.rs"
+    },
+    {
+      "from": "app/src/main.rs",
+      "to": "crates/shop-core/src/model/mod.rs"
+    },
+    {
+      "from": "app/src/net/mod.rs",
+      "to": "app/src/generated/routes.rs"
+    },
+    {
+      "from": "app/src/net/mod.rs",
+      "to": "app/src/net/unix.rs"
+    },
+    {
+      "from": "app/src/net/mod.rs",
+      "to": "crates/shop-core/src/model/mod.rs"
+    },
+    {
+      "from": "app/src/net/mod.rs",
+      "to": "crates/shop-core/src/model/status.rs"
+    },
+    {
+      "from": "app/src/net/unix.rs",
+      "to": "app/src/cli/options.rs"
+    },
+    {
+      "from": "app/tests/checkout.rs",
+      "to": "crates/shop-core/src/model/mod.rs"
+    },
+    {
+      "from": "crates/receipt/src/lib.rs",
+      "to": "crates/shop-core/src/model/mod.rs"
+    },
+    {
+      "from": "crates/shop-core/examples/print.rs",
+      "to": "crates/shop-core/src/lib.rs"
+    },
+    {
+      "from": "crates/shop-core/src/lib.rs",
+      "to": "crates/shop-core/src/macros.rs"
+    },
+    {
+      "from": "crates/shop-core/src/lib.rs",
+      "to": "crates/shop-core/src/model/mod.rs"
+    },
+    {
+      "from": "crates/shop-core/src/model/mod.rs",
+      "to": "crates/shop-core/src/macros.rs"
+    },
+    {
+      "from": "crates/shop-core/src/model/mod.rs",
+      "to": "crates/shop-core/src/model/ids.rs"
+    },
+    {
+      "from": "crates/shop-core/src/model/mod.rs",
+      "to": "crates/shop-core/src/model/status.rs"
+    }
+  ],
+  "inferred": [
+    {
+      "from": "crates/shop-core/src/model/ids.rs",
+      "to": "crates/shop-core/src/macros.rs"
+    },
+    {
+      "from": "crates/shop-core/src/model/mod.rs",
+      "to": "crates/shop-core/src/model/ids.rs"
+    }
+  ],
+  "unresolved": [],
+  "externals": [
+    {
+      "from": "app/src/main.rs",
+      "package": "std"
+    }
+  ],
+  "symbols": [
+    "sym:app/src/cli.rs#parse",
+    "sym:app/src/cli/options.rs#MINIMUM",
+    "sym:app/src/cli/options.rs#Options",
+    "sym:app/src/generated/routes.rs#HOME",
+    "sym:app/src/main.rs#main",
+    "sym:app/src/net/mod.rs#send",
+    "sym:app/src/net/unix.rs#socket",
+    "sym:app/tests/checkout.rs#totals",
+    "sym:crates/receipt/src/lib.rs#line",
+    "sym:crates/shop-core/examples/print.rs#main",
+    "sym:crates/shop-core/src/macros.rs#id_type",
+    "sym:crates/shop-core/src/macros.rs#round_cents",
+    "sym:crates/shop-core/src/model/mod.rs#Order",
+    "sym:crates/shop-core/src/model/status.rs#Status"
+  ]
+}

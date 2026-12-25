@@ -25,7 +25,7 @@ _LINK_KINDS = {"REFERENCES": "reference", "READS": "read"}
 CONFIG_LANGS = frozenset(("yaml", "jsonnet", "terraform", "terraform_template"))
 SCRIPT_FOLDERS = frozenset(("scripts", "script", "bin", "tools"))
 TEST_FOLDERS = frozenset(("test", "tests", "__tests__", "spec", "specs", "testing"))
-_TEST_FILE = re.compile(r"(^test_.*\.py$|_test\.(py|go)$|\.(test|spec)\.[cm]?[jt]sx?$|(Test|Tests|IT)\.(java|kt)$|_test\.dart$)")
+_TEST_FILE = re.compile(r"(^test_.*\.py$|_test\.(py|go)$|\.(test|spec)\.[cm]?[jt]sx?$|(Test|Tests|IT)\.(java|kt)$|_test\.dart$|(^|_)tests?\.rs$)")
 TABLES_SHOWN = 3
 
 

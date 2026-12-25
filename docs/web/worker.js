@@ -6,7 +6,7 @@ const say = (type, data) => postMessage({type, ...data});
 // not downloaded; an empty file stands in, so a reference to one still finds it.
 const MEDIA = /\.(png|jpe?g|gif|webp|avif|bmp|ico|icns|svgz|pdf|zip|gz|tgz|bz2|xz|zst|7z|rar|jar|war|class|so|dylib|dll|exe|bin|wasm|woff2?|ttf|otf|eot|mp[34]|m4a|mov|avi|mkv|webm|wav|ogg|flac|psd|sketch|fig|parquet|avro|orc|db|sqlite3?|pkl|pt|onnx|h5|npy|npz|lock)$/i;
 // Read first, so that a very large repository is cut in its documents before its code.
-const CODE = /\.(py|tsx?|mts|cts|jsx?|mjs|cjs|dart|go|java|kts?|sql|hql|jsonnet|libsonnet|tf|tftpl|ya?ml)$/i;
+const CODE = /\.(py|tsx?|mts|cts|jsx?|mjs|cjs|dart|go|rs|java|kts?|sql|hql|jsonnet|libsonnet|tf|tftpl|ya?ml)$/i;
 const CONFIG = /(\.(json|toml|cfg|mod|csv|xml|properties|gradle)|(^|\/)[^./]+)$/i;
 const rank = path => CODE.test(path) ? 0 : CONFIG.test(path) ? 1 : 2;
 const MAX_FILE = 1000 * 1000, MAX_FILES = 3000, MAX_BYTES = 40 * 1024 * 1024, PARALLEL = 16;

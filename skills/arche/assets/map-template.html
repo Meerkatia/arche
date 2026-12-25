@@ -315,7 +315,7 @@ const weight = D.files.map(() => 0);
 for (const link of D.file_links) { weight[link[0]] += link[3]; weight[link[1]] += link[3]; }
 const usedBy = D.files.map(() => 0);
 for (const link of D.file_links) usedBy[link[1]] += link[3];
-const LANGS = {python: 'Python', sql: 'SQL', typescript: 'TS', javascript: 'JS', dart: 'Dart', go: 'Go', java: 'Java', kotlin: 'Kotlin',
+const LANGS = {python: 'Python', sql: 'SQL', typescript: 'TS', javascript: 'JS', dart: 'Dart', go: 'Go', rust: 'Rust', java: 'Java', kotlin: 'Kotlin',
   yaml: 'YAML', jsonnet: 'Jsonnet', terraform: 'Terraform', terraform_template: 'Terraform template'};
 const langName = lang => LANGS[lang] || lang;
 const fill = (text, values) => text.replace(/\{(\w)\}/g, (all, key) => String(values[key]));

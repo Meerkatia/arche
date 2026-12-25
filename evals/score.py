@@ -36,7 +36,7 @@ EXPECTED_FILE = "expected_graph.json"
 DEFAULT_MIN_PRECISION = 0.98
 DEFAULT_MIN_RECALL = 0.95
 EXACT_SETS = ("analyzed", "skipped", "inferred", "unresolved", "externals", "symbols", "http", "references",
-              "reads", "external_tables", "dbt_models", "dbt_sources")
+              "reads", "external_tables", "dbt_models", "dbt_sources", "data_steps", "dags")
 OUTCOMES = ("true_positive", "false_positive", "false_negative")
 
 
@@ -90,7 +90,22 @@ def observed_sets(graph):
         "external_tables": {(_path(x["from"]), x["table"]) for x in graph.get("external_tables", [])},
         "dbt_models": {_model_key(m) for m in graph.get("dbt_models", [])},
         "dbt_sources": {(s["source"], s["table"], s["resolved"], s["status"]) for s in graph.get("dbt_sources", [])},
+        "data_steps": {_step_key(s) for s in graph.get("data_steps", [])},
+        "dags": {_dag_key(d) for d in graph.get("dags", [])},
     }
+
+
+def _step_key(step):
+    """(file, line, mode, what it does, what it reads, what it writes); a read or write is "name status"."""
+    sides = [tuple(sorted(f"{item['data']} {item['status']}" for item in step[side])) for side in ("reads", "writes")]
+    return (_path(step["from"]), step["line"], step["mode"], tuple(op[0] for op in step["ops"]), *sides)
+
+
+def _dag_key(dag):
+    """(file, DAG, tasks as "id: files it runs", edges as "before > after")."""
+    names = [task["id"] for task in dag["tasks"]]
+    tasks = (f"{task['id']}: {' '.join(_path(run['to']) + ' ' + run['status'] for run in task['runs'])}".rstrip(": ") for task in dag["tasks"])
+    return (_path(dag["file"]), dag["id"], tuple(sorted(tasks)), tuple(sorted(f"{names[a]} > {names[b]}" for a, b in dag["edges"])))
 
 
 def _http_key(connection):
@@ -120,6 +135,9 @@ def expected_sets(expected):
         "dbt_models": {(m["model"], m["table"], m["dynamic"], tuple(m["columns"]), tuple(sorted(m["tests"])))
                        for m in expected.get("dbt_models", [])},
         "dbt_sources": {(s["source"], s["table"], s["resolved"], s["status"]) for s in expected.get("dbt_sources", [])},
+        "data_steps": {(s["from"], s["line"], s["mode"], tuple(s["ops"]), tuple(sorted(s["reads"])), tuple(sorted(s["writes"])))
+                       for s in expected.get("data_steps", [])},
+        "dags": {(d["from"], d["dag"], tuple(sorted(d["tasks"])), tuple(sorted(d["edges"]))) for d in expected.get("dags", [])},
     }
 
 

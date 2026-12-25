@@ -5,8 +5,16 @@
 - Rust를 읽습니다. `Cargo.toml`에서 크레이트 루트(`src/lib.rs`, `src/main.rs`, `src/bin`, `tests`, `examples`, `benches`, `build.rs`, `path`로 지정한 타깃)와 의존성 이름을 읽고, 루트마다 `mod` 선언을 따라 모듈 트리를 만듭니다. `use` 묶음, `crate::`·`self::`·`super::` 경로, `#[path]`, 워크스페이스의 다른 크레이트, 이름을 바꾼 의존성, `#[macro_export]` 매크로를 그 이름이 있는 파일로 연결합니다. 모듈이 있고 이름도 그 안에 적혀 있으면 확인됨, 모듈은 있지만 이름이 보이지 않으면(매크로나 `use a::*`가 만들 수 있음) 추론됨입니다. `#[macro_use]`로 공유하는 매크로를 이름으로 부르는 파일도 그 매크로 파일에 추론됨으로 연결합니다. 같은 크레이트의 파일은 함께 컴파일되므로 서로 가리켜도 import 순환으로 세지 않습니다.
 - 핫스팟이 Rust의 `if`·`for`·`while`·`match` 갈래와 `&&`·`||`를 셉니다. 같은 파일의 `#[cfg(test)]` 모듈은 빼고 셉니다.
 - ripgrep, axum, tokio에서 모듈 626개를 rustdoc이 내놓은 결과와 대조해 모두 같은 파일을 가리키는 것을 확인했습니다. 이름 2,144개 중 axum의 매크로가 만드는 30개는 보이지 않습니다.
-- 아직 읽지 않는 것: 매크로가 만드는 항목, axum·actix·rocket의 HTTP 라우트, 쓰이지 않는 Rust 코드 후보.
-- 설치 없는 웹 페이지(`/arche/web/`)도 같은 코드로 Rust 저장소를 읽습니다. Claude 디렉터리 플러그인(`directory/arche`)은 그대로입니다.
+- 스트리밍 파이프라인을 읽습니다. 지도 "데이터 흐름" 탭이 이제 SQL뿐 아니라 Kafka 토픽 → Spark 잡 → 테이블 → Airflow 태스크까지 이어집니다. 코드는 실행하지 않습니다.
+  - Python: PySpark의 `readStream`·`writeStream`·`foreachBatch`·`saveAsTable`·`writeTo`·`DeltaTable.merge`·`spark.sql`, Kafka 클라이언트(confluent_kafka, kafka-python, aiokafka)의 produce와 subscribe를 값이 흐르는 대로 따라갑니다. 함수 사이, 상수 목록을 도는 반복문, 다른 파일에서 가져온 상수(`from conf import TOPIC`)도 따라갑니다. 한 파일에 쓰기가 여럿이면 각 쓰기는 자기가 읽은 것하고만 이어집니다.
+  - Hasta 스트림 YAML(`source.type: kafka` → `sink.table`)도 단계로 읽습니다.
+  - 토픽은 둥근 카드, 스트리밍으로 쓰는 테이블은 "스트림" 표시가 붙습니다. 환경 변수의 기본값처럼 바뀔 수 있는 이름은 추론됨(점선)이고, 실행해야 알 수 있는 이름은 그리지 않습니다.
+  - Airflow DAG를 고르면 태스크를 실행 순서대로 그립니다. 태스크마다 실행하는 파일과 그 파일이 만드는 테이블, 앞뒤 태스크가 나오고, 테이블 카드에서는 그 테이블을 만드는 태스크로 갈 수 있습니다. `>>`, `chain`, TaskGroup, TaskFlow(`@dag`·`@task`·`@task_group`), `partial().expand()`, 숫자·목록 반복문을 읽습니다.
+  - Airflow 2.10.5에 든 예제 DAG 69개를 Airflow가 직접 읽은 결과와 대조했습니다. 65개는 태스크와 순서가 모두 같고, 태스크 288개 중 286개, 순서 253개 중 245개를 찾았습니다. 다른 4개는 설치 환경에 따라 태스크가 달라지는 DAG 둘, 열거형 값을 태스크 이름으로 쓰는 DAG, `with teardown():` 문법입니다.
+  - 아직 읽지 않는 것: 다른 파일의 함수가 돌려주는 DataFrame, PyFlink·Faust·Kafka Connect, JDBC 원천의 테이블 이름, Asset(Dataset)으로 이어진 DAG 스케줄.
+  - `graph.json`에 `data_steps`와 `dags`가, `READS` 연결에 `kafka:<토픽>`과 `path:<경로>`가 더해집니다.
+- Rust에서 아직 읽지 않는 것: 매크로가 만드는 항목, axum·actix·rocket의 HTTP 라우트, 쓰이지 않는 Rust 코드 후보.
+- 설치 없는 웹 페이지(`/arche/web/`)도 같은 코드로 Rust 저장소와 스트리밍 파이프라인을 읽습니다. Claude 디렉터리 플러그인(`directory/arche`)은 그대로입니다.
 
 ## 1.11.1
 

@@ -100,6 +100,56 @@ def test_a_flow_over_the_limit_says_so_instead_of_carrying_the_tables():
     assert table_flow(graph, None, {"files": []}, lambda path: None, ["a.sql", "b.sql"])["edges"] == [[0, 1, 2, 1]]
 
 
+STREAMS = {
+    "feed.py": "from confluent_kafka import Producer\n\nProducer({}).produce('shop.orders', b'1')\n",
+    "job.py": ("def run(spark):\n    raw = spark.readStream.format('kafka').option('subscribe', 'shop.orders').load()\n"
+               "    raw.where('amount > 0').writeStream.toTable('lake.orders_raw')\n"
+               "    spark.table('lake.stores').write.saveAsTable('lake.stores_copy')\n"),
+    "daily.sql": "CREATE TABLE lake.daily AS SELECT store, sum(amount) AS paid FROM lake.orders_raw GROUP BY store;\n",
+    "dag.py": ("from airflow import DAG\nfrom airflow.operators.bash import BashOperator\n\nwith DAG('shop', schedule='@daily'):\n"
+               "    BashOperator(task_id='ingest', bash_command='spark-submit job.py') >> BashOperator(task_id='daily', bash_command='spark-sql -f daily.sql')\n"),
+}
+
+
+def test_topics_streaming_jobs_and_dags_are_part_of_the_flow(make_repo, run_script, tmp_path):
+    out = tmp_path / "out"
+    assert run_script("arche.py", make_repo(STREAMS), "--out", out, "--lang", "ko").returncode == 0
+    _, data = _map_data(out)
+    tables, paths = data["tables"], [item["path"] for item in data["files"]]
+    names = {node["id"]: index for index, node in enumerate(tables["nodes"])}
+    ids = [node["id"] for node in tables["nodes"]]
+    # The job's two writes keep apart: the topic feeds only the stream, the stores table only its copy.
+    assert {(ids[a], ids[b], status) for a, b, status, _ in tables["edges"]} == {
+        ("kafka:shop.orders", "lake.orders_raw", 2), ("lake.orders_raw", "lake.daily", 2), ("lake.stores", "lake.stores_copy", 2)}
+    topic = tables["nodes"][names["kafka:shop.orders"]]
+    assert (topic["name"], topic["kind"], paths[topic["file"]], topic["line"]) == ("shop.orders", "topic", "feed.py", 3)
+    raw = tables["nodes"][names["lake.orders_raw"]]
+    assert [op[:2] for op in raw["ops"]] == [["stream", 3], ["filter", 3]]
+    [dag] = tables["dags"]
+    assert (dag["id"], dag["schedule"], paths[dag["file"]], dag["edges"]) == ("shop", "@daily", "dag.py", [[0, 1]])
+    assert [(task[0], [paths[i] for i in task[3]], {ids[i] for i in task[4]}) for task in dag["tasks"]] == [
+        ("ingest", ["job.py"], {"lake.orders_raw", "lake.stores_copy"}), ("daily", ["daily.sql"], {"lake.daily"})]
+    assert data["t"]["tf_topic"] == "Kafka 토픽"
+
+
+def test_a_repository_with_only_dags_still_has_a_flow_to_show(make_repo, run_script, tmp_path):
+    out = tmp_path / "out"
+    assert run_script("arche.py", make_repo({"dag.py": STREAMS["dag.py"]}), "--out", out).returncode == 0
+    tables = _map_data(out)[1]["tables"]
+    assert tables["nodes"] == [] and tables["edges"] == [] and [task[0] for task in tables["dags"][0]["tasks"]] == ["ingest", "daily"]
+
+
+def test_a_consumer_and_a_producer_in_one_program_are_joined_as_inferred():
+    from arche_lib.tableflow import table_flow
+
+    step = {"from": "file:relay.py", "line": 1, "mode": "stream", "ops": []}
+    graph = {"edges": [], "data_steps": [
+        {**step, "reads": [{"data": "kafka:in", "line": 3, "status": "verified"}], "writes": []},
+        {**step, "reads": [], "writes": [{"data": "kafka:out", "line": 5, "status": "verified"}]}]}
+    flow = table_flow(graph, None, {"files": []}, lambda path: None, ["relay.py"])
+    assert [(flow["nodes"][a]["id"], flow["nodes"][b]["id"], status, line) for a, b, status, line in flow["edges"]] == [("kafka:in", "kafka:out", 1, 3)]
+
+
 RUNNER = """
 const TF = JSON.parse(process.argv[1]);
 const tfUp = TF.nodes.map(() => []), tfDown = TF.nodes.map(() => []);

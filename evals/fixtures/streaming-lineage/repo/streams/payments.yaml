@@ -1,0 +1,10 @@
+name: payments
+source:
+  type: kafka
+  bootstrap_servers: localhost:9092
+  topic: shop.payments
+sink:
+  type: iceberg
+  catalog:
+    name: lake
+  table: shop.payments_raw

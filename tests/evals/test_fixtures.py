@@ -6,7 +6,7 @@ import score
 from arche_lib import jsonio
 
 FIXTURES = {"py-basic", "py-dynamic", "secrets", "ts-basic", "ts-alias", "ts-dynamic", "dart-basic", "hono-mobile", "jvm-basic", "airflow-sql",
-            "dbt-docs", "rust-basic"}
+            "dbt-docs", "rust-basic", "streaming-lineage"}
 INFERRED_ONLY = {
     ("py-dynamic", "tools/run.py", "vendor_local/helper.py"),
     ("ts-alias", "src/main.ts", "packages/legacy/src/index.ts"),
@@ -66,6 +66,14 @@ def test_table_reads_are_scored_as_their_own_exact_sets():
                                            ("dags/shared/sql/stage_a.sql", "shared.calendar"),
                                            ("dags/shared/sql/stage_b.sql", "shared.calendar")}
     assert "reads" in score.EXACT_SETS and "external_tables" in score.EXACT_SETS
+
+
+def test_streaming_steps_and_dags_are_scored_as_their_own_exact_sets():
+    observed = score.observed_sets(_graph("streaming-lineage"))
+
+    assert ("jobs/ingest_orders.py", 20, "stream", ("filter",), ("kafka:shop.orders verified",), ("lake.shop.orders_raw verified",)) in observed["data_steps"]
+    assert {"data_steps", "dags"} <= set(score.EXACT_SETS)
+    assert all(score.observed_sets(_graph(name))["data_steps"] == set() for name in ("airflow-sql", "py-basic"))
 
 
 def test_dbt_model_tables_and_sources_are_scored_as_their_own_exact_sets():

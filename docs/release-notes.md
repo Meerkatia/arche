@@ -1,6 +1,6 @@
 # Arche 릴리스 노트
 
-## 1.12.0 (준비 중)
+## 1.12.0
 
 - Rust를 읽습니다. `Cargo.toml`에서 크레이트 루트(`src/lib.rs`, `src/main.rs`, `src/bin`, `tests`, `examples`, `benches`, `build.rs`, `path`로 지정한 타깃)와 의존성 이름을 읽고, 루트마다 `mod` 선언을 따라 모듈 트리를 만듭니다. `use` 묶음, `crate::`·`self::`·`super::` 경로, `#[path]`, 워크스페이스의 다른 크레이트, 이름을 바꾼 의존성, `#[macro_export]` 매크로를 그 이름이 있는 파일로 연결합니다. 모듈이 있고 이름도 그 안에 적혀 있으면 확인됨, 모듈은 있지만 이름이 보이지 않으면(매크로나 `use a::*`가 만들 수 있음) 추론됨입니다. `#[macro_use]`로 공유하는 매크로를 이름으로 부르는 파일도 그 매크로 파일에 추론됨으로 연결합니다. 같은 크레이트의 파일은 함께 컴파일되므로 서로 가리켜도 import 순환으로 세지 않습니다.
 - 핫스팟이 Rust의 `if`·`for`·`while`·`match` 갈래와 `&&`·`||`를 셉니다. 같은 파일의 `#[cfg(test)]` 모듈은 빼고 셉니다.
@@ -14,7 +14,7 @@
   - 아직 읽지 않는 것: 다른 파일의 함수가 돌려주는 DataFrame, PyFlink·Faust·Kafka Connect, JDBC 원천의 테이블 이름, Asset(Dataset)으로 이어진 DAG 스케줄.
   - `graph.json`에 `data_steps`와 `dags`가, `READS` 연결에 `kafka:<토픽>`과 `path:<경로>`가 더해집니다.
 - Rust에서 아직 읽지 않는 것: 매크로가 만드는 항목, axum·actix·rocket의 HTTP 라우트, 쓰이지 않는 Rust 코드 후보.
-- 설치 없는 웹 페이지(`/arche/web/`)도 같은 코드로 Rust 저장소와 스트리밍 파이프라인을 읽습니다. Claude 디렉터리 플러그인(`directory/arche`)은 그대로입니다.
+- 설치 없는 웹 페이지(`/arche/web/`)가 새로 생겼습니다. 공개 GitHub 저장소 주소를 넣으면 브라우저 안에서 스캔해 지도와 리포트를 엽니다. 이 버전과 같은 코드로 읽으므로 Rust 저장소와 스트리밍 파이프라인도 됩니다. Claude 디렉터리 플러그인(`directory/arche`)은 그대로입니다. 갤러리 지도는 다시 만들지 않았습니다.
 
 ## 1.11.1
 

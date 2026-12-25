@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pytest
 
+from arche_lib.langs import LANG_BY_EXT
+
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "docs" / "web"
 WORKFLOW = ROOT / ".github" / "workflows" / "pages.yml"
@@ -63,7 +65,11 @@ def test_engine_runs_arche_on_a_folder_without_git(tmp_path):
     assert summary["commit"] is None
     page = (tmp_path / "out" / "map.html").read_text(encoding="utf-8")
     assert "mart.orders" in page
-    assert (tmp_path / "out" / "report.html").is_file()
+    report = (tmp_path / "out" / "report.html").read_text(encoding="utf-8")
+    # app.js moves the frame between the two pages through these exact strings.
+    app = (WEB / "app.js").read_text(encoding="utf-8")
+    assert page.count('"report":"report.html"') == 1 and "'\"report\":\"report.html\"'" in app
+    assert 'href="map.html#' in report and "a[href^=\"map.html\"]" in app
 
 
 def test_pages_workflow_ships_what_the_page_loads():
@@ -81,6 +87,15 @@ def test_pages_workflow_ships_what_the_page_loads():
     # The page runs the scripts a change touches, so such a change must redeploy it.
     for path in ("docs/web/**", "skills/arche/scripts/**", "skills/arche/assets/**", "tools/web_engine.py"):
         assert "      - " + path + "\n" in workflow
+
+
+def test_worker_reads_code_first_in_every_language_the_scan_covers():
+    worker = (WEB / "worker.js").read_text(encoding="utf-8")
+    code = re.compile(re.search(r"const CODE = /(.*)/i;", worker).group(1), re.I)
+    media = re.compile(re.search(r"const MEDIA = /(.*)/i;", worker).group(1), re.I)
+    for suffix in LANG_BY_EXT:
+        assert code.search("src/file" + suffix), suffix
+        assert not media.search("src/file" + suffix), suffix
 
 
 def test_page_and_worker_reach_only_github():

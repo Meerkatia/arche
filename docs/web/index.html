@@ -32,8 +32,8 @@
   <section class="intro">
     <h1 data-t="title">Map a public repository, no install</h1>
     <p data-t="lede">Type the part of a GitHub address after github.com/. Your browser downloads the files from GitHub and runs arche on them, here, in Python compiled to WebAssembly. No server reads your request, and there is nothing to install.</p>
-    <p data-t="what">You get the same map as <code>arche run</code>: parts and the imports between them, the data flow of SQL and dbt models, hotspots, and a report. Every line cites the file it came from.</p>
-    <p class="fine" data-t="limits">Public repositories only. GitHub lets a browser that is not signed in make 60 API calls an hour, and a map takes 3. Images, archives and files over 1 MB are skipped; very large repositories are cut at 3,000 files. The first map also downloads the Python runtime (about 13 MB), which your browser then keeps.</p>
+    <p data-t="what">You get the map <code>arche run</code> draws: parts and the imports between them, the data flow of SQL and dbt models, hotspots, and a report. Only the files are read, not the Git history, so hotspots do not count how often a file changes.</p>
+    <p class="fine" data-t="limits">Public repositories only. GitHub lets a browser that is not signed in make 60 API calls an hour, and a map takes 3. Images, archives and files over 1 MB are not read; a very large repository is cut at 3,000 files, code first. The first map also downloads the Python runtime (about 13 MB), which your browser then keeps.</p>
     <p class="fine"><span data-t="more">Maps with agent-written part names and summaries:</span> <a href="../gallery/" data-t="gallery">gallery</a> · <a href="https://github.com/Meerkatia/arche" data-t="install">install arche for private code</a></p>
   </section>
 </main>

@@ -6,15 +6,25 @@
 
 # arche
 
-### Change one line of SQL. See what it affects.
+### Paste a GitHub repository. Get a map of its code.
 
-<img src="docs/assets/terminal/arche.gif" width="760" alt="Real Bash session: arche maps a two-file orders folder (report.py, sales.sql), reports 2 files analyzed, and traces the column sales.amount into CAST(sum(amount) AS DECIMAL(12,2)) AS revenue, marked inferred">
+**[Draw a map in your browser](https://meerkatia.github.io/arche/web/)**: nothing to install, no account.
 
-<sub>A real run, recorded in Bash: arche maps a small repository and traces <code>sales.amount</code> into <code>revenue</code>. [How it was recorded](https://github.com/Meerkatia/meerkatia.github.io/tree/main/_demo/terminal)</sub>
+<a href="https://meerkatia.github.io/arche/web/"><img src="docs/examples/promo/arche-map-en.gif" width="860" alt="The arche web page: pallets/flask is typed in and its map appears, src is selected to show that examples and tests import it, the Hotspots tab lists the files to review first, then dbt-labs/jaffle_shop_duckdb is drawn and its Data flow tab shows which tables feed customers"></a>
 
-arche shows what a change touches before you merge it. The GitHub Action comments on pull requests with the downstream SQL columns, tables and files its changes can reach, from a static scan of the base and head commits. Each downstream column says whether the link was verified or inferred, so a reviewer knows what to check. The agent skill maps a whole repository locally and links every claim to a source line.
+<sub>A real run on arche 1.12.0 at normal speed: <code>pallets/flask</code> in 7 seconds, then the tables of <code>dbt-labs/jaffle_shop_duckdb</code>. [How it was recorded](https://github.com/Meerkatia/meerkatia.github.io/tree/main/_demo/terminal)</sub>
 
-**[Try the demo](https://meerkatia.github.io/impact/)** · [GitHub Marketplace](https://github.com/marketplace/actions/arche-pr-impact) · [Example reports](https://meerkatia.github.io/arche/) · [Map gallery](https://meerkatia.github.io/arche/gallery/) · [Map a public repo in your browser](https://meerkatia.github.io/arche/web/) · [Releases](https://github.com/Meerkatia/arche/releases) · [한국어](#한국어)
+arche reads the source and draws which parts use which, the files to review first, and how SQL tables feed each other. Each link leads to a file and line, and says whether arche confirmed it or inferred it. No language model takes part in the scan, and it does not run your code.
+
+Three ways to use it:
+
+- **In the browser**, for a public repository: [meerkatia.github.io/arche/web](https://meerkatia.github.io/arche/web/).
+- **In Claude Code, Codex or a terminal**, for private code: [install it](#map-a-repository-locally). It runs on your machine, and your agent names the parts.
+- **On pull requests**: the [GitHub Action](#pr-impact-comment) comments with the columns, tables and files a change reaches. [Try the demo](https://meerkatia.github.io/impact/).
+
+Python, TypeScript, JavaScript, Go, Rust, Java, Kotlin, Dart, Terraform, Jsonnet, SQL and dbt.
+
+[Map gallery](https://meerkatia.github.io/arche/gallery/) · [Example reports](https://meerkatia.github.io/arche/) · [GitHub Marketplace](https://github.com/marketplace/actions/arche-pr-impact) · [Releases](https://github.com/Meerkatia/arche/releases) · [한국어](#한국어)
 
 ## Map a repository locally
 
@@ -59,16 +69,11 @@ arche run path/to/repo --out /tmp/arche-run --lang en
 
 ### What you get
 
-<table>
-<tr>
-<td width="50%"><b>Before you merge: PR impact</b><br><sub>The downstream columns, tables and files a change reaches, in one PR comment, split into verified and inferred.</sub></td>
-<td width="50%"><b>On a new codebase: the map</b><br><sub>Key files, the dependency map, screen to code, SQL column lineage. Every claim cites a source line.</sub></td>
-</tr>
-<tr>
-<td><img src="docs/examples/promo/arche-en.gif" alt="Arche PR impact demo: a change to how amount is computed in stage.sql makes stage.orders.amount reach eight downstream columns, five verified and three inferred, summarized in a PR comment"></td>
-<td><img src="docs/examples/promo/arche-map-en.gif" alt="Arche codebase map demo: repository overview, key files, dependency map, a screen control linked to lines in app.js, mart.revenue column lineage, and the evidence app.js:4-8 matched against the real code"></td>
-</tr>
-</table>
+- **Map**: folders and files as parts, with the imports between them. Select one to see what it uses and what uses it.
+- **Hotspots**: up to ten files where complex code meets many importers or frequent changes.
+- **Data flow**: the tables your SQL reads and builds, from sources to results.
+- **Report**: key files, entry points, and the path from a screen or command to the code behind it.
+- **SQL columns**: search for a column to light up where it comes from and where it goes.
 
 ### Data flow (1.11.0)
 
@@ -107,6 +112,12 @@ about half the input tokens of a shell agent that read the code itself. On TPC-H
 
 ## PR impact comment
 
+### Change one line of SQL. See what it affects.
+
+<img src="docs/examples/promo/arche-en.gif" width="760" alt="Illustrated summary: a change to how amount is computed in stage.sql reaches eight downstream columns, five verified and three inferred, in one PR comment">
+
+Add this workflow. It runs no SQL and needs no warehouse credentials.
+
 ```yaml
 name: arche
 on:
@@ -143,15 +154,21 @@ Arche is also an [Agent Skill](https://agentskills.io/specification) (`arche`): 
 
 ## 한국어
 
-### SQL 한 줄을 바꾸면, 어디에 영향이 가는지 본다
+### GitHub 저장소 주소를 붙여 넣으면 코드 지도가 나온다
 
-<img src="docs/assets/terminal/arche.gif" width="760" alt="실제 Bash 실행: arche가 report.py와 sales.sql 두 파일이 든 orders 폴더를 분석해 2개 파일을 읽었다고 출력하고, sales.amount 컬럼이 CAST(sum(amount) AS DECIMAL(12,2)) AS revenue로 이어진다고 추정됨으로 표시하는 장면">
+**[브라우저에서 지도 그리기](https://meerkatia.github.io/arche/web/?lang=ko)**: 설치도 가입도 필요 없습니다.
 
-<sub>실제 Bash 실행 기록입니다. arche가 작은 레포를 분석해 <code>sales.amount</code>가 <code>revenue</code>로 이어지는 흐름을 찾습니다. [녹화 방법](https://github.com/Meerkatia/meerkatia.github.io/tree/main/_demo/terminal)</sub>
+<a href="https://meerkatia.github.io/arche/web/?lang=ko"><img src="docs/examples/promo/arche-map-ko.gif" width="860" alt="arche 웹 페이지에 pallets/flask를 입력하면 지도가 나오고, src를 고르면 examples와 tests가 src를 import하는 선이 켜진다. 핫스팟 탭에는 먼저 볼 파일이 나온다. 이어서 dbt-labs/jaffle_shop_duckdb를 그리고 데이터 흐름 탭에서 customers를 만드는 테이블을 보여 준다"></a>
 
-PR에서는 바뀐 컬럼이 닿는 하류 컬럼·테이블·파일을 댓글로 남기고, 연결마다 확인됨과 추정됨을 나눠 표시합니다. 처음 보는 코드나 AI가 고친 코드는 [Agent Skill](https://agentskills.io/specification)로 레포를 스캔해 핵심 파일, 의존성, 화면·명령에서 코드까지의 흐름을 오프라인 HTML로 그리고, 모든 설명에 소스 줄을 붙입니다. 스킬 식별자는 **`arche`**입니다.
+<sub>arche 1.12.0을 실제 속도로 녹화했습니다. [녹화 방법](https://github.com/Meerkatia/meerkatia.github.io/tree/main/_demo/terminal)</sub>
 
-**[설치 없이 체험하기](https://meerkatia.github.io/ko/impact/)** · [예제 리포트](https://meerkatia.github.io/arche/) · [지도 갤러리](https://meerkatia.github.io/arche/gallery/) · [설치 없이 공개 저장소 지도 보기](https://meerkatia.github.io/arche/web/?lang=ko) · [PR 댓글 Action](#pr-댓글-github-action) · [공개 로드맵](docs/ROADMAP.md) · [에이전트 평가](docs/evaluation.md) · [릴리스](https://github.com/Meerkatia/arche/releases)
+arche는 소스를 읽어 어느 부분이 어느 부분을 쓰는지, 먼저 볼 파일은 무엇인지, SQL 테이블이 서로 어떻게 이어지는지 그립니다. 연결마다 파일과 줄 번호가 붙고, 확인한 연결인지 추정한 연결인지 나눠 표시합니다. 스캔에는 언어 모델을 쓰지 않고, 코드를 실행하지도 않습니다.
+
+- **브라우저**: 공개 저장소를 바로 그립니다.
+- **Claude Code, Codex, 터미널**: 비공개 코드는 [설치해서](#설치와-실행) 내 컴퓨터에서 분석합니다. 에이전트가 각 부분에 이름과 설명을 붙입니다.
+- **PR 댓글**: [GitHub Action](#pr-댓글-github-action)이 바뀐 컬럼과 파일이 어디까지 닿는지 댓글로 남깁니다. [체험하기](https://meerkatia.github.io/ko/impact/)
+
+[지도 갤러리](https://meerkatia.github.io/arche/gallery/) · [예제 리포트](https://meerkatia.github.io/arche/) · [공개 로드맵](docs/ROADMAP.md) · [에이전트 평가](docs/evaluation.md) · [릴리스](https://github.com/Meerkatia/arche/releases)
 
 ### fons와 함께: 회사 정의대로 답하는 AI
 
@@ -216,6 +233,8 @@ fi
 
 ## PR 댓글: GitHub Action
 
+### SQL 한 줄을 바꾸면, 어디에 영향이 가는지 본다
+
 PR이 바꾼 컬럼과 파일이 어디까지 닿는지 PR 댓글로 받습니다. 컬럼 영향(SQL)이 먼저, 파일 영향이 그다음에 나오고, 같은 PR에서는 push마다 댓글 하나를 고칩니다. 분석이 실패해도 PR은 막지 않고 경고만 남깁니다.
 
 ![dags/sql/stage.sql에서 stage.orders.amount 계산식을 바꾼 PR에 달린 Arche 댓글. 바뀐 컬럼 1개가 닿는 하류 컬럼 8개를 검증됨과 추론됨으로 나누고, 의존 후보 파일 7개를 보여 준다](docs/examples/pr-comment/ko.png)
@@ -242,7 +261,7 @@ jobs:
       - uses: Meerkatia/arche@v1
 ```
 
-`fetch-depth: 0`이 있어야 base 커밋과 merge-base를 찾습니다. 없으면 Action이 이를 알리는 경고를 남기고 성공으로 끝납니다. 정확한 버전을 고정하려면 `@v1.5.0`처럼 태그를 씁니다.
+`fetch-depth: 0`이 있어야 base 커밋과 merge-base를 찾습니다. 없으면 Action이 이를 알리는 경고를 남기고 성공으로 끝납니다. 정확한 버전을 고정하려면 `@v1.12.0`처럼 태그를 씁니다.
 
 | 입력 | 기본값 | 뜻 |
 |---|---|---|

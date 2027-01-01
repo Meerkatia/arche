@@ -4,9 +4,9 @@
 
 arche gives Claude a map of a repository before it explains it. It reads the source files,
 works out which file imports which, which routes answer which requests and which SQL builds
-which table and column, and writes an offline HTML report and a map of the parts of the
-system. Every claim in them links to the source line it came from, so you can check an
-answer instead of trusting it.
+which table and column, follows data through Kafka topics, Spark jobs and Airflow DAGs, and
+writes an offline HTML report and a map of the parts of the system. Every claim in them
+links to the source line it came from, so you can check an answer instead of trusting it.
 
 ## Before you use it
 
@@ -24,6 +24,7 @@ Open a session in the repository you want to understand, then ask in your own wo
 > How does a request get from the API route to the database in this project?
 > 이 두 커밋 사이에 바뀐 파일과 영향받을 수 있는 곳을 보여 줘.
 > Which models read the orders table, and which columns do they use?
+> 이 Kafka 토픽의 데이터가 어느 테이블까지 가?
 
 Claude answers in the conversation and gives you the paths of the HTML report and the map,
 which open in a browser without a network connection.

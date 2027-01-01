@@ -34,21 +34,6 @@ DIRECTORY_MANIFEST = DIRECTORY / ".claude-plugin" / "plugin.json"
 # the check until this table follows it.
 DIRECTORY_TEXT = [
     (
-        # The directory's reviewed text stays as it is until its next version is submitted.
-        "relevant Python, Go, Rust, Dart,",
-        "relevant Python, Go, Dart,",
-    ),
-    (
-"## Trace pipelines\n\nWhen the repository has Spark jobs, Kafka clients, stream definitions or Airflow DAGs and the user asks where data comes from, where it goes or what runs when, read `data_steps` and `dags` in `graph.json`. A step names what it reads and writes (`kafka:<topic>`, a table, or `path:<path>`), each with its line; join steps on the same name to follow data from file to file. An `inferred` name is a default the environment can replace, and an `unresolved` one is known only at run time, so say so. A DAG's `edges` are positions in its `tasks`, and a task's `runs` are the files it runs. arche does not run Airflow, so tasks made at run time are missing. The map's Data flow tab shows the same: link the user to `map.html#tables`.\n\n",
-        "",
-    ),
-    (
-        " In Rust, an edge with `rule: rust_macro_in_scope` comes from a macro called by name, and `rust_module_unseen_item`"
-        " names something the module's text does not show (a macro or a glob can supply it); both are inferred, and `same_crate`"
-        " marks files Cargo compiles together, whose loops are not import cycles.",
-        "",
-    ),
-    (
         "Use the bundled helpers for repository facts,",
         "Use the arche program for repository facts,",
     ),
